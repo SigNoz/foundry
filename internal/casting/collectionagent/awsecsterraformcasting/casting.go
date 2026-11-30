@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"strings"
 
@@ -114,9 +115,9 @@ func (c *awsEcsTerraformCasting) templateData(config collectionagent.Casting) te
 		},
 		Application: workload + "-appconfig",
 		Environment: "default",
-		Profile:     strings.ReplaceAll(filepath.Dir(configKey), "/", "-"),
+		Profile:     strings.ReplaceAll(filepath.ToSlash(filepath.Dir(configKey)), "/", "-"),
 		Source:      filepath.Base(configKey),
-		Target:      filepath.Join(configMount, filepath.Base(configKey)),
+		Target:      path.Join(configMount, filepath.Base(configKey)),
 		Digest:      digest(config.Spec.Collector.Spec.Config.Data[configKey]),
 		ConfigMount: configMount,
 	}
