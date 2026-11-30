@@ -18,6 +18,7 @@ var _ jsonschema.Enum = (*Flavor)(nil)
 
 var (
 	FlavorCompose   Flavor = Flavor{s: "compose"}
+	FlavorJobspec   Flavor = Flavor{s: "jobspec"}
 	FlavorSwarm     Flavor = Flavor{s: "swarm"}
 	FlavorBinary    Flavor = Flavor{s: "binary"}
 	FlavorKustomize Flavor = Flavor{s: "kustomize"}
@@ -40,6 +41,7 @@ func Flavors() []Flavor {
 	return []Flavor{
 		FlavorCompose,
 		FlavorSwarm,
+		FlavorJobspec,
 		FlavorBinary,
 		FlavorKustomize,
 		FlavorHelm,
