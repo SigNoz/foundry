@@ -21,7 +21,7 @@ SIGNOZ_API_URL=""
 SIGNOZ_API_KEY=""
 INGESTION_URL=""
 INGESTION_KEY=""
-AGENT_VERSION=""
+AGENT_VERSION="latest"
 # Flags parse_args does not know, left for the platform to parse.
 PLATFORM_ARGS=()
 # Scratch directory a platform may create; removed on exit.
@@ -72,7 +72,7 @@ help() {
   printf "\t--signoz-api-key <key>\t\tSigNoz API key the agent checks in with.\n"
   printf "\t--ingestion-url <url>\t\tSigNoz ingestion URL.\n"
   printf "\t--ingestion-key <key>\t\tSigNoz ingestion key.\n"
-  printf "\t--agent-version <version>\tAgent version tag (e.g. vX.Y.Z).\n"
+  printf "\t--agent-version <version>\tAgent version tag (e.g. vX.Y.Z). [default: %s]\n" "${AGENT_VERSION}"
   printf "\t-h, --help\t\t\tShow this help message.\n\n"
   printf "ENVIRONMENT\n"
   printf "\tFOUNDRY_VERSION\tFoundry release whose templates are deployed. Set by foundry.sh.\n\n"
@@ -162,7 +162,6 @@ verify_inputs() {
   require_flag --signoz-api-key "${SIGNOZ_API_KEY}"
   require_flag --ingestion-url "${INGESTION_URL}"
   require_flag --ingestion-key "${INGESTION_KEY}"
-  require_flag --agent-version "${AGENT_VERSION}"
 }
 
 run() {
@@ -243,7 +242,7 @@ gcp_help() {
   printf "\t--gcp-api-secret <id>\t\tSecret holding the API key. [default: %s]\n" "${GCP_API_SECRET}"
   printf "\t--gcp-ingestion-secret <id>\tSecret holding the ingestion key. [default: %s]\n\n" "${GCP_INGESTION_SECRET}"
   printf "\tcurl -fsSL https://signoz.io/foundry.sh | bash -s -- cloudintegration gcp terraform \\\\\n"
-  printf "\t  --region us-central1 --gcp-project my-project --integration-account-id <uuid> --agent-version <version> \\\\\n"
+  printf "\t  --region us-central1 --gcp-project my-project --integration-account-id <uuid> \\\\\n"
   printf "\t  --signoz-api-url <url> --signoz-api-key <key> --ingestion-url <url> --ingestion-key <key>\n"
 }
 
@@ -464,7 +463,7 @@ aws_help() {
   printf "\tDeploys the CloudFormation template as the %s stack, with the credentials of the AWS CLI.\n" "${AWS_STACK}"
   printf "\tA stack left in ROLLBACK_COMPLETE by a failed first deployment is deleted and recreated.\n\n"
   printf "\tcurl -fsSL https://signoz.io/foundry.sh | bash -s -- cloudintegration aws cloudformation \\\\\n"
-  printf "\t  --region us-east-1 --integration-account-id <uuid> --agent-version <version> \\\\\n"
+  printf "\t  --region us-east-1 --integration-account-id <uuid> \\\\\n"
   printf "\t  --signoz-api-url <url> --signoz-api-key <key> --ingestion-url <url> --ingestion-key <key>\n"
 }
 
@@ -591,7 +590,7 @@ azure_help() {
   printf "\tDeploys the ARM template as the %s subscription deployment stack, signed in as the az CLI user.\n\n" "${AZURE_STACK}"
   printf "\t--azure-subscription <id>\tSubscription the integration is deployed to. [default: az CLI's current]\n\n"
   printf "\tcurl -fsSL https://signoz.io/foundry.sh | bash -s -- cloudintegration azure bicep \\\\\n"
-  printf "\t  --region eastus --integration-account-id <uuid> --agent-version <version> \\\\\n"
+  printf "\t  --region eastus --integration-account-id <uuid> \\\\\n"
   printf "\t  --signoz-api-url <url> --signoz-api-key <key> --ingestion-url <url> --ingestion-key <key>\n"
 }
 

@@ -43,6 +43,7 @@
     "agent_version": {
       "description": "Agent version tag (for example, vX.Y.Z).",
       "type": "string",
+      "default": "latest",
       "validation": {
         "condition": "${trimspace(var.agent_version) != \"\"}",
         "error_message": "Provide a nonempty Agent version."
