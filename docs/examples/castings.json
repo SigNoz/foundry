@@ -26,6 +26,12 @@
     },
     {
       "platform": "",
+      "mode": "nomad",
+      "flavor": "jobspec",
+      "example": "nomad/jobspec"
+    },
+    {
+      "platform": "",
       "mode": "systemd",
       "flavor": "binary",
       "example": "systemd/binary"

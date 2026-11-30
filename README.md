@@ -116,6 +116,7 @@ foundryctl cast -f casting.yaml
 | - | docker | swarm | [docker/swarm](docs/examples/docker/swarm/) |
 | - | kubernetes | helm | [kubernetes/helm](docs/examples/kubernetes/helm/) |
 | - | kubernetes | kustomize | [kubernetes/kustomize](docs/examples/kubernetes/kustomize/) |
+| - | nomad | jobspec | [nomad/jobspec](docs/examples/nomad/jobspec/) |
 | - | systemd | binary | [systemd/binary](docs/examples/systemd/binary/) |
 | ecs | ec2 | terraform | [ecs/ec2/terraform](docs/examples/ecs/ec2/terraform/) |
 | coolify | - | stack | [coolify/stack](docs/examples/coolify/stack/) |

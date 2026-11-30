@@ -17,6 +17,7 @@ var _ fmt.Stringer = (*Mode)(nil)
 var _ jsonschema.Enum = (*Mode)(nil)
 
 var (
+	ModeNomad                Mode = Mode{s: "nomad"}
 	ModeDocker               Mode = Mode{s: "docker"}
 	ModeSystemd              Mode = Mode{s: "systemd"}
 	ModeKubernetes           Mode = Mode{s: "kubernetes"}
@@ -37,7 +38,7 @@ func (mode Mode) String() string {
 }
 
 func Modes() []Mode {
-	return []Mode{ModeDocker, ModeSystemd, ModeKubernetes, ModeEC2, ModeFargate, ModeKubernetesServerless, ModeECS, ModeECSServerless, ModeKubernetesAuto}
+	return []Mode{ModeNomad, ModeDocker, ModeSystemd, ModeKubernetes, ModeEC2, ModeFargate, ModeKubernetesServerless, ModeECS, ModeECSServerless, ModeKubernetesAuto}
 }
 
 func (mode Mode) MarshalJSON() ([]byte, error) {

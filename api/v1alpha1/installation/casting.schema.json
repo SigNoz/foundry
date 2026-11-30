@@ -473,6 +473,7 @@
       "enum": [
         "compose",
         "swarm",
+        "jobspec",
         "binary",
         "kustomize",
         "helm",
@@ -491,6 +492,7 @@
     },
     "V1Alpha1Mode": {
       "enum": [
+        "nomad",
         "docker",
         "systemd",
         "kubernetes",
