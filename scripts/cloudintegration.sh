@@ -73,7 +73,7 @@ help() {
   printf "\t--signoz-api-key <key>\t\tSigNoz API key the agent checks in with.\n"
   printf "\t--ingestion-url <url>\t\tSigNoz ingestion URL.\n"
   printf "\t--ingestion-key <key>\t\tSigNoz ingestion key.\n"
-  printf "\t--agent-version <version>\tAgent version (e.g. v0.0.16). [default: the platform's]\n"
+  printf "\t--agent-version <version>\tAgent version (e.g. v0.0.17). [default: the platform's]\n"
   printf "\t-h, --help\t\t\tShow this help message.\n\n"
   printf "ENVIRONMENT\n"
   printf "\tFOUNDRY_VERSION\tFoundry release whose templates are deployed. Set by foundry.sh.\n\n"
