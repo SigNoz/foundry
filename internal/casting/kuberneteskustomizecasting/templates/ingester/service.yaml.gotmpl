@@ -1,29 +1,45 @@
-{{- $name := print $.Metadata.Name "-ingester" -}}
 apiVersion: v1
 kind: Service
 metadata:
-  name: {{ $name }}
+  name: {{ $.Metadata.Name }}-ingester
   labels:
-    app.kubernetes.io/name: {{ $name }}
+    app.kubernetes.io/name: signoz
     app.kubernetes.io/instance: {{ $.Metadata.Name }}
     app.kubernetes.io/component: ingester
+    app.kubernetes.io/version: {{ $.Spec.Ingester.Spec.Version | quote }}
     app.kubernetes.io/managed-by: kustomize
 spec:
   type: ClusterIP
   ports:
-    - name: otlp-grpc
+    - name: jaeger-grpc
+      port: 14250
+      protocol: TCP
+      targetPort: jaeger-grpc
+    - name: jaeger-thrift
+      port: 14268
+      protocol: TCP
+      targetPort: jaeger-thrift
+    - name: logsheroku
+      port: 8081
+      protocol: TCP
+      targetPort: logsheroku
+    - name: logsjson
+      port: 8082
+      protocol: TCP
+      targetPort: logsjson
+    - name: metrics
+      port: 8888
+      protocol: TCP
+      targetPort: metrics
+    - name: otlp
       port: 4317
       protocol: TCP
-      targetPort: 4317
+      targetPort: otlp
     - name: otlp-http
       port: 4318
       protocol: TCP
-      targetPort: 4318
-    - name: health
-      port: 13133
-      protocol: TCP
-      targetPort: 13133
+      targetPort: otlp-http
   selector:
-    app.kubernetes.io/name: {{ $name }}
+    app.kubernetes.io/name: signoz
     app.kubernetes.io/instance: {{ $.Metadata.Name }}
     app.kubernetes.io/component: ingester

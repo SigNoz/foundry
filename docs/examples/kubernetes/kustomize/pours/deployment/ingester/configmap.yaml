@@ -1,6 +1,6 @@
 apiVersion: v1
 data:
-  ingester.yaml: |-
+  otel-collector-config.yaml: |-
     connectors:
       signozmeter:
         metrics_flush_interval: 1h
@@ -87,31 +87,31 @@ data:
             - start_time_unix_nano != 0 and start_time < Now() - Duration("360h")
     exporters:
       clickhousetraces:
-        datasource: tcp://signoz-clickhouse:9000/signoz_traces
+        datasource: tcp://signoz-telemetrystore-clickhouse:9000/signoz_traces
         low_cardinal_exception_grouping: ${env:LOW_CARDINAL_EXCEPTION_GROUPING}
         use_new_schema: true
         timeout: 45s
         sending_queue:
           enabled: false
       signozclickhousemetrics:
-        dsn: tcp://signoz-clickhouse:9000/signoz_metrics
+        dsn: tcp://signoz-telemetrystore-clickhouse:9000/signoz_metrics
         timeout: 45s
         sending_queue:
           enabled: false
       clickhouselogsexporter:
-        dsn: tcp://signoz-clickhouse:9000/signoz_logs
+        dsn: tcp://signoz-telemetrystore-clickhouse:9000/signoz_logs
         use_new_schema: true
         timeout: 45s
         sending_queue:
           enabled: false
       signozclickhousemeter:
-        dsn: tcp://signoz-clickhouse:9000/signoz_meter
+        dsn: tcp://signoz-telemetrystore-clickhouse:9000/signoz_meter
         timeout: 45s
         sending_queue:
           enabled: false
       metadataexporter:
         enabled: true
-        dsn: tcp://signoz-clickhouse:9000/signoz_metadata
+        dsn: tcp://signoz-telemetrystore-clickhouse:9000/signoz_metadata
         timeout: 45s
         cache:
           provider: in_memory
@@ -169,12 +169,13 @@ data:
             - batch/meter
           exporters:
             - signozclickhousemeter
-  opamp.yaml: 'server_endpoint: ws://signoz-signoz:4320/v1/opamp'
+  otel-collector-opamp-config.yaml: 'server_endpoint: ws://signoz:4320/v1/opamp'
 kind: ConfigMap
 metadata:
   labels:
     app.kubernetes.io/component: ingester
     app.kubernetes.io/instance: signoz
     app.kubernetes.io/managed-by: kustomize
-    app.kubernetes.io/name: signoz-ingester
+    app.kubernetes.io/name: signoz
+    app.kubernetes.io/version: latest
   name: signoz-ingester

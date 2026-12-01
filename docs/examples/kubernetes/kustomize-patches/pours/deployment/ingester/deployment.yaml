@@ -5,26 +5,34 @@ metadata:
     app.kubernetes.io/component: ingester
     app.kubernetes.io/instance: signoz
     app.kubernetes.io/managed-by: kustomize
-    app.kubernetes.io/name: signoz-ingester
+    app.kubernetes.io/name: signoz
+    app.kubernetes.io/version: latest
   name: signoz-ingester
 spec:
+  minReadySeconds: 5
+  progressDeadlineSeconds: 600
   replicas: 1
   selector:
     matchLabels:
       app.kubernetes.io/component: ingester
       app.kubernetes.io/instance: signoz
-      app.kubernetes.io/name: signoz-ingester
+      app.kubernetes.io/name: signoz
+  strategy:
+    type: RollingUpdate
   template:
     metadata:
+      annotations:
+        signoz.io/port: "8888"
+        signoz.io/scrape: "true"
       labels:
         app.kubernetes.io/component: ingester
         app.kubernetes.io/instance: signoz
-        app.kubernetes.io/name: signoz-ingester
+        app.kubernetes.io/name: signoz
     spec:
       containers:
       - args:
-        - --config=/conf/ingester.yaml
-        - --manager-config=/conf/opamp.yaml
+        - --config=/conf/otel-collector-config.yaml
+        - --manager-config=/conf/otel-collector-opamp-config.yaml
         - --copy-path=/var/tmp/collector-config.yaml
         command:
         - /signoz-otel-collector
@@ -54,6 +62,8 @@ spec:
           valueFrom:
             fieldRef:
               fieldPath: metadata.namespace
+        - name: SIGNOZ_OTEL_COLLECTOR_TIMEOUT
+          value: 10m
         image: signoz/signoz-otel-collector:latest
         imagePullPolicy: IfNotPresent
         livenessProbe:
@@ -67,14 +77,26 @@ spec:
           timeoutSeconds: 5
         name: collector
         ports:
+        - containerPort: 14250
+          name: jaeger-grpc
+          protocol: TCP
+        - containerPort: 14268
+          name: jaeger-thrift
+          protocol: TCP
+        - containerPort: 8081
+          name: logsheroku
+          protocol: TCP
+        - containerPort: 8082
+          name: logsjson
+          protocol: TCP
+        - containerPort: 8888
+          name: metrics
+          protocol: TCP
         - containerPort: 4317
-          name: otlp-grpc
+          name: otlp
           protocol: TCP
         - containerPort: 4318
           name: otlp-http
-          protocol: TCP
-        - containerPort: 13133
-          name: health
           protocol: TCP
         readinessProbe:
           failureThreshold: 6
@@ -94,7 +116,7 @@ spec:
             memory: 2Gi
         volumeMounts:
         - mountPath: /conf
-          name: ingester-config-vol
+          name: otel-collector-config-vol
       initContainers:
       - args:
         - migrate
@@ -105,17 +127,24 @@ spec:
         env:
         - name: SIGNOZ_OTEL_COLLECTOR_CLICKHOUSE_CLUSTER
           value: cluster
-        - name: SIGNOZ_OTEL_COLLECTOR_TIMEOUT
-          value: 10m
         - name: SIGNOZ_OTEL_COLLECTOR_CLICKHOUSE_REPLICATION
           value: "true"
         - name: SIGNOZ_OTEL_COLLECTOR_CLICKHOUSE_DSN
-          value: tcp://signoz-clickhouse:9000
+          value: tcp://signoz-telemetrystore-clickhouse:9000
+        - name: SIGNOZ_OTEL_COLLECTOR_TIMEOUT
+          value: 10m
         image: signoz/signoz-otel-collector:latest
         imagePullPolicy: IfNotPresent
         name: check
       serviceAccountName: signoz-ingester
+      topologySpreadConstraints:
+      - labelSelector:
+          matchLabels:
+            app.kubernetes.io/component: otel-collector
+        maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: ScheduleAnyway
       volumes:
       - configMap:
           name: signoz-ingester
-        name: ingester-config-vol
+        name: otel-collector-config-vol

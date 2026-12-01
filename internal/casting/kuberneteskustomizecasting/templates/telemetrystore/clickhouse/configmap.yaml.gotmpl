@@ -1,13 +1,13 @@
-{{- $name := print $.Metadata.Name "-clickhouse" -}}
+{{- $name := print $.Metadata.Name "-telemetrystore-" $.Spec.TelemetryStore.Kind -}}
 apiVersion: v1
 kind: ConfigMap
 metadata:
   name: {{ $name }}-custom-functions
   labels:
-    app.kubernetes.io/name: {{ $name }}
+    app.kubernetes.io/name: clickhouse
     app.kubernetes.io/instance: {{ $.Metadata.Name }}
-    app.kubernetes.io/component: telemetrystore
-    app.kubernetes.io/part-of: signoz
+    app.kubernetes.io/component: clickhouse
+    app.kubernetes.io/version: {{ $.Spec.TelemetryStore.Spec.Version | quote }}
     app.kubernetes.io/managed-by: kustomize
 data:
   functions.yaml: |

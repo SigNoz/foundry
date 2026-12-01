@@ -33,8 +33,9 @@ var (
 		deploymentKustomization,
 	}
 	clickhouseOperatorTemplates = []*domain.Template{
-		clickhouseOperatorClusterrole,
-		clickhouseOperatorClusterrolebinding,
+		clickhouseOperatorRole,
+		clickhouseOperatorRolebinding,
+		clickhouseOperatorSecret,
 		clickhouseOperatorConfigmap,
 		clickhouseOperatorDeployment,
 		clickhouseOperatorService,
@@ -43,6 +44,7 @@ var (
 		clickhouseOperatorNamespace,
 	}
 	telemetryStoreTemplates = []*domain.Template{
+		clickhouseInstanceServiceaccount,
 		clickhouseInstanceInstallation,
 		clickhouseInstanceConfigmap,
 		clickhouseInstallationKustomization,
@@ -56,6 +58,8 @@ var (
 	metaStoreTemplates = []*domain.Template{
 		metastoreService,
 		metastoreServiceaccount,
+		metastoreSecret,
+		metastoreConfigmap,
 		metastoreStatefulset,
 		metastoreKustomization,
 	}
@@ -72,6 +76,8 @@ var (
 		mcpKustomization,
 	}
 	ingesterTemplates = []*domain.Template{
+		ingesterClusterrole,
+		ingesterClusterrolebinding,
 		ingesterConfigmap,
 		ingesterDeployment,
 		ingesterService,

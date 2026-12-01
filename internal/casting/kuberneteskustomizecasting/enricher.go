@@ -13,8 +13,8 @@ import (
 
 const (
 	telemetryStorePort        = 9000
-	telemetryKeeperClientPort = 9181
-	telemetryKeeperRaftPort   = 9234
+	telemetryKeeperClientPort = 2181
+	telemetryKeeperRaftPort   = 9444
 	signozOpampPort           = 4320
 	signozAPIServerPort       = 8080
 	mcpHTTPPort               = 8000
@@ -105,11 +105,15 @@ func (e *kustomizeMoldingEnricher) enrichTelemetryKeeper(config *installation.Ca
 		replicas = *spec.Spec.Cluster.Replicas
 	}
 
-	base := config.Metadata.Name + "-clickhouse-keeper"
-	var client, raft []string
+	name := config.Metadata.Name + "-telemetrykeeper"
+	client := []string{domain.MustNewAddress("tcp", "keeper-"+name, telemetryKeeperClientPort).String()}
+	var raft []string
 	for i := 0; i < replicas; i++ {
-		client = append(client, domain.MustNewAddress("tcp", fmt.Sprintf("%s-%d", base, i), telemetryKeeperClientPort).String())
-		raft = append(raft, domain.MustNewAddress("tcp", fmt.Sprintf("%s-%d", base, i), telemetryKeeperRaftPort).String())
+		host := fmt.Sprintf("chk-%s-cluster-0-%d", name, i)
+		if i > 0 {
+			client = append(client, domain.MustNewAddress("tcp", host, telemetryKeeperClientPort).String())
+		}
+		raft = append(raft, domain.MustNewAddress("tcp", host, telemetryKeeperRaftPort).String())
 	}
 	config.Spec.TelemetryKeeper.Status.Addresses.Client = client
 	config.Spec.TelemetryKeeper.Status.Addresses.Raft = raft
@@ -132,7 +136,7 @@ func (e *kustomizeMoldingEnricher) enrichMetaStore(config *installation.Casting)
 }
 
 func (e *kustomizeMoldingEnricher) enrichSignoz(config *installation.Casting) error {
-	name := config.Metadata.Name + "-signoz"
+	name := config.Metadata.Name
 	config.Spec.Signoz.Status.Addresses.APIServer = []string{domain.MustNewAddress("tcp", name, signozAPIServerPort).String()}
 	config.Spec.Signoz.Status.Addresses.Opamp = []string{domain.MustNewAddress("ws", name, signozOpampPort).String()}
 	return nil

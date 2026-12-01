@@ -2,20 +2,21 @@ apiVersion: clickhouse.altinity.com/v1
 kind: ClickHouseInstallation
 metadata:
   labels:
-    app.kubernetes.io/component: telemetrystore
+    app.kubernetes.io/component: clickhouse
     app.kubernetes.io/instance: signoz
     app.kubernetes.io/managed-by: kustomize
-    app.kubernetes.io/name: signoz-clickhouse
-    app.kubernetes.io/part-of: signoz
+    app.kubernetes.io/name: clickhouse
     app.kubernetes.io/version: 25.12.5
-  name: signoz-clickhouse
+  name: signoz-telemetrystore-clickhouse
 spec:
   configuration:
     clusters:
     - layout:
-        replicasCount: 0
+        replicasCount: 1
         shardsCount: 1
       name: cluster
+      templates:
+        podTemplate: pod-template
     files:
       config.d/crash.yaml: |
         send_crash_reports:
@@ -27,10 +28,7 @@ spec:
           endpoint: /metrics
           port: 9363
         tmp_path: /var/lib/clickhouse/tmp/
-        user_defined_executable_functions_config: /etc/clickhouse-server/functions/custom-functions.xml
-        user_directories:
-          users_xml:
-            path: users.xml
+        user_defined_executable_functions_config: /etc/clickhouse-server/functions/functions.yaml
         user_files_path: /var/lib/clickhouse/user_files/
         user_scripts_path: /var/lib/clickhouse/user_scripts/
       config.d/formatting.yaml: |
@@ -81,6 +79,7 @@ spec:
         query_metric_log:
           ttl: event_date + INTERVAL 3 DAY DELETE
         text_log:
+          flush_interval_milliseconds: 30000
           ttl: event_date + INTERVAL 3 DAY DELETE
       events.proto: |
         syntax = "proto3";
@@ -102,7 +101,6 @@ spec:
       default/allow_nondeterministic_mutations: "1"
       default/load_balancing: random
       default/log_queries: 1
-      default/max_memory_usage: 10000000000
       default/max_threads: 16
       default/query_plan_max_limit_for_lazy_materialization: "0"
       default/secondary_indices_enable_bulk_filtering: "0"
@@ -134,21 +132,28 @@ spec:
       default/show_named_collection_secrets: 1
     zookeeper:
       nodes:
-      - host: keeper-signoz-clickhouse-keeper
+      - host: keeper-signoz-telemetrykeeper
         port: 2181
   defaults:
     templates:
-      podTemplate: default
-      serviceTemplate: default
+      dataVolumeClaimTemplate: data-volumeclaim-template
+      serviceTemplate: service-template
+  reconciling:
+    cleanup:
+      unknownObjects:
+        pvc: Retain
   templates:
     podTemplates:
     - metadata:
+        annotations:
+          signoz.io/path: /metrics
+          signoz.io/port: "9363"
+          signoz.io/scrape: "true"
         labels:
-          app.kubernetes.io/component: telemetrystore
+          app.kubernetes.io/component: clickhouse
           app.kubernetes.io/instance: signoz
-          app.kubernetes.io/name: signoz-clickhouse
-          app.kubernetes.io/version: 25.12.5
-      name: default
+          app.kubernetes.io/name: clickhouse
+      name: pod-template
       spec:
         containers:
         - command:
@@ -205,7 +210,7 @@ spec:
           - mountPath: /etc/clickhouse-server/functions
             name: custom-functions-volume
           - mountPath: /var/lib/clickhouse
-            name: default
+            name: data-volumeclaim-template
           - mountPath: /mnt/data-0
             name: data-0
         initContainers:
@@ -224,9 +229,9 @@ spec:
             chmod +x histogram-quantile
             mv histogram-quantile /var/lib/clickhouse/user_scripts/histogramQuantile
             echo "histogram-quantile installed successfully"
-          image: docker.io/alpine:3.18.2
+          image: clickhouse/clickhouse-server:25.12.5
           imagePullPolicy: IfNotPresent
-          name: histogram
+          name: signoz-telemetrystore-clickhouse-udf-init
           volumeMounts:
           - mountPath: /var/lib/clickhouse/user_scripts
             name: shared-binary-volume
@@ -235,31 +240,34 @@ spec:
           fsGroupChangePolicy: OnRootMismatch
           runAsGroup: 101
           runAsUser: 101
+        serviceAccountName: signoz-telemetrystore-clickhouse
         volumes:
         - emptyDir: {}
           name: shared-binary-volume
         - configMap:
-            name: signoz-clickhouse-custom-functions
+            name: signoz-telemetrystore-clickhouse-custom-functions
           name: custom-functions-volume
     serviceTemplates:
-    - generateName: signoz-clickhouse
+    - generateName: signoz-telemetrystore-clickhouse
       metadata:
         labels:
-          app.kubernetes.io/component: telemetrystore
+          app.kubernetes.io/component: clickhouse
           app.kubernetes.io/instance: signoz
           app.kubernetes.io/managed-by: kustomize
-          app.kubernetes.io/name: signoz-clickhouse
-          app.kubernetes.io/part-of: signoz
-      name: default
+          app.kubernetes.io/name: clickhouse
+          app.kubernetes.io/version: 25.12.5
+      name: service-template
       spec:
         ports:
         - name: http
           port: 8123
+          targetPort: http
         - name: tcp
           port: 9000
+          targetPort: client
         type: ClusterIP
     volumeClaimTemplates:
-    - name: data-0
+    - name: data-volumeclaim-template
       reclaimPolicy: Retain
       spec:
         accessModes:
@@ -268,12 +276,12 @@ spec:
           requests:
             storage: 100Gi
         storageClassName: gp3
-    - name: default
+    - name: data-0
       reclaimPolicy: Retain
       spec:
         accessModes:
         - ReadWriteOnce
         resources:
           requests:
-            storage: 10Gi
+            storage: 25Gi
         storageClassName: gp3

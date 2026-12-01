@@ -1,28 +1,29 @@
-{{- $name := print $.Metadata.Name "-metastore" -}}
+{{- $name := print $.Metadata.Name "-metastore-" $.Spec.MetaStore.Kind -}}
+{{- $user := index $.Spec.MetaStore.Spec.Env "POSTGRES_USER" -}}
+{{- $db := index $.Spec.MetaStore.Spec.Env "POSTGRES_DB" -}}
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
   name: {{ $name }}
   labels:
-    app.kubernetes.io/component: metastore
+    app.kubernetes.io/name: postgres
     app.kubernetes.io/instance: {{ $.Metadata.Name }}
+    app.kubernetes.io/version: {{ $.Spec.MetaStore.Spec.Version | quote }}
     app.kubernetes.io/managed-by: kustomize
-    app.kubernetes.io/name: {{ $name }}
 spec:
   serviceName: {{ $name }}
   replicas: {{ int $.Spec.MetaStore.Spec.Cluster.Replicas }}
   selector:
     matchLabels:
-      app.kubernetes.io/name: {{ $name }}
+      app.kubernetes.io/name: postgres
       app.kubernetes.io/instance: {{ $.Metadata.Name }}
-      app.kubernetes.io/component: metastore
   template:
     metadata:
       labels:
-        app.kubernetes.io/component: metastore
+        app.kubernetes.io/name: postgres
         app.kubernetes.io/instance: {{ $.Metadata.Name }}
-        app.kubernetes.io/name: {{ $name }}
     spec:
+      serviceAccountName: {{ $name }}
       containers:
         - name: postgres
           image: {{ $.Spec.MetaStore.Spec.Image }}
@@ -32,6 +33,15 @@ spec:
               containerPort: 5432
               protocol: TCP
           env:
+            - name: POSTGRES_USER
+              value: {{ $user | quote }}
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $name }}-auth
+                  key: password
+            - name: POSTGRES_DB
+              value: {{ $db | quote }}
             - name: POSTGRESQL_VOLUME_DIR
               value: "/var/lib/postgresql"
             - name: POSTGRESQL_PORT_NUMBER
@@ -39,9 +49,22 @@ spec:
             - name: PGDATA
               value: "/var/lib/postgresql/data"
             {{- range $key, $val := $.Spec.MetaStore.Spec.Env }}
+            {{- if not (has $key (list "POSTGRES_USER" "POSTGRES_PASSWORD" "POSTGRES_DB")) }}
             - name: {{ $key }}
               value: {{ $val | quote }}
             {{- end }}
+            {{- end }}
+          startupProbe:
+            exec:
+              command:
+                - /bin/sh
+                - -c
+                - pg_isready -U "$POSTGRES_USER" -h 127.0.0.1 -p 5432 && { [ ! -e '/var/lib/postgresql/backups/pre-upgrade.sql' ] || { echo '/var/lib/postgresql/backups/pre-upgrade.sql has not been loaded; see https://signoz.io/docs/operate/migration/upgrade-0-152/#why-does-the-postgresql-pod-stay-not-ready-after-the-upgrade'; exit 1; }; }
+            initialDelaySeconds: 0
+            periodSeconds: 10
+            timeoutSeconds: 5
+            successThreshold: 1
+            failureThreshold: 180
           livenessProbe:
             exec:
               command:
@@ -58,24 +81,40 @@ spec:
               command:
                 - /bin/sh
                 - -c
-                - exec pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB" -h 127.0.0.1 -p 5432
+                - exec pg_isready -U "$POSTGRES_USER" -d {{ $db | quote }} -h 127.0.0.1 -p 5432
             initialDelaySeconds: 5
             periodSeconds: 5
             timeoutSeconds: 3
             successThreshold: 1
             failureThreshold: 6
-          resources:
-            requests:
-              cpu: 100m
-              memory: 128Mi
           volumeMounts:
+            - name: empty-dir
+              mountPath: /tmp
+              subPath: tmp-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/postgresql/conf
+              subPath: app-conf-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/postgresql/tmp
+              subPath: app-tmp-dir
             - name: pgdata
               mountPath: /var/lib/postgresql
-      serviceAccountName: {{ $name }}
+            - name: pgdata
+              mountPath: /var/lib/postgresql/data
+              subPath: data
+            - name: restore-script
+              mountPath: /docker-entrypoint-initdb.d/00-signoz-restore.sh
+              subPath: 00-signoz-restore.sh
+              readOnly: true
+      volumes:
+        - name: empty-dir
+          emptyDir: {}
+        - name: restore-script
+          configMap:
+            name: {{ $name }}-restore
+            defaultMode: 493
   volumeClaimTemplates:
-    - apiVersion: v1
-      kind: PersistentVolumeClaim
-      metadata:
+    - metadata:
         name: pgdata
       spec:
         accessModes:

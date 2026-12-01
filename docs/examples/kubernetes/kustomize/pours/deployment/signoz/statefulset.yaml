@@ -5,31 +5,32 @@ metadata:
     app.kubernetes.io/component: signoz
     app.kubernetes.io/instance: signoz
     app.kubernetes.io/managed-by: kustomize
-    app.kubernetes.io/name: signoz-signoz
-  name: signoz-signoz
+    app.kubernetes.io/name: signoz
+    app.kubernetes.io/version: latest
+  name: signoz
 spec:
   replicas: 1
   selector:
     matchLabels:
       app.kubernetes.io/component: signoz
       app.kubernetes.io/instance: signoz
-      app.kubernetes.io/name: signoz-signoz
-  serviceName: signoz-signoz
+      app.kubernetes.io/name: signoz
+  serviceName: signoz
   template:
     metadata:
       labels:
         app.kubernetes.io/component: signoz
         app.kubernetes.io/instance: signoz
-        app.kubernetes.io/name: signoz-signoz
+        app.kubernetes.io/name: signoz
     spec:
       containers:
       - env:
         - name: SIGNOZ_SQLSTORE_POSTGRES_DSN
-          value: postgres://signoz:signoz@signoz-metastore:5432/signoz?sslmode=disable
+          value: postgres://signoz:signoz@signoz-metastore-postgres:5432/signoz?sslmode=disable
         - name: SIGNOZ_SQLSTORE_PROVIDER
           value: postgres
         - name: SIGNOZ_TELEMETRYSTORE_CLICKHOUSE_DSN
-          value: tcp://signoz-clickhouse:9000
+          value: tcp://signoz-telemetrystore-clickhouse:9000
         - name: SIGNOZ_TELEMETRYSTORE_PROVIDER
           value: clickhouse
         image: signoz/signoz:latest
@@ -48,13 +49,16 @@ spec:
         - containerPort: 8080
           name: http
           protocol: TCP
+        - containerPort: 8085
+          name: http-internal
+          protocol: TCP
         - containerPort: 4320
-          name: opamp
+          name: opamp-internal
           protocol: TCP
         readinessProbe:
           failureThreshold: 6
           httpGet:
-            path: /api/v1/health
+            path: /api/v1/health?live=1
             port: http
           initialDelaySeconds: 5
           periodSeconds: 10
@@ -63,5 +67,5 @@ spec:
         resources:
           requests:
             cpu: 100m
-            memory: 200Mi
-      serviceAccountName: signoz-signoz
+            memory: 100Mi
+      serviceAccountName: signoz

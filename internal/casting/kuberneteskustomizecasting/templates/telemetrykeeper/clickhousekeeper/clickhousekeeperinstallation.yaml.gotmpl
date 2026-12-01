@@ -1,9 +1,14 @@
-{{- $name := print $.Metadata.Name "-clickhouse-keeper" -}}
-# Ref: https://github.com/Altinity/clickhouse-operator/blob/master/docs/chk-examples/02-extended-1-node.yaml
+{{- $name := print $.Metadata.Name "-telemetrykeeper" -}}
 apiVersion: clickhouse-keeper.altinity.com/v1
 kind: ClickHouseKeeperInstallation
 metadata:
   name: {{ $name }}
+  labels:
+    app.kubernetes.io/name: keeper
+    app.kubernetes.io/instance: {{ $.Metadata.Name }}
+    app.kubernetes.io/component: keeper
+    app.kubernetes.io/version: {{ $.Spec.TelemetryKeeper.Spec.Version | quote }}
+    app.kubernetes.io/managed-by: kustomize
 spec:
   configuration:
     clusters:
@@ -11,11 +16,21 @@ spec:
         layout:
           replicasCount: {{ int $.Spec.TelemetryKeeper.Spec.Cluster.Replicas }}
     settings:
-      logger/level: "trace"
+      logger/level: warning
+      logger/formatting/type: json
       logger/console: "true"
-      listen_host: "0.0.0.0"
+      listen_host: 0.0.0.0
       keeper_server/four_letter_word_white_list: "*"
-      keeper_server/coordination_settings/raft_logs_level: "information"
+      keeper_server/coordination_settings/raft_logs_level: information
+      prometheus/endpoint: /metrics
+      prometheus/port: "9141"
+      prometheus/metrics: "true"
+      prometheus/events: "true"
+      prometheus/asynchronous_metrics: "true"
+  reconciling:
+    cleanup:
+      unknownObjects:
+        pvc: Retain
   defaults:
     templates:
       podTemplate: default
@@ -25,31 +40,34 @@ spec:
       - name: default
         metadata:
           labels:
-            app.kubernetes.io/name: {{ $name }}
+            app.kubernetes.io/name: keeper
             app.kubernetes.io/instance: {{ $.Metadata.Name }}
-            app.kubernetes.io/component: telemetrykeeper
-            app.kubernetes.io/part-of: signoz
-            app.kubernetes.io/managed-by: kustomize
+            app.kubernetes.io/component: keeper
+          annotations:
+            signoz.io/path: /metrics
+            signoz.io/port: "9141"
+            signoz.io/scrape: "true"
         spec:
           securityContext:
             fsGroup: 101
           containers:
             - name: clickhouse-keeper
-              imagePullPolicy: IfNotPresent
               image: {{ $.Spec.TelemetryKeeper.Spec.Image }}
+              imagePullPolicy: IfNotPresent
+              {{- with $.Spec.TelemetryKeeper.Spec.Env }}
+              env:
+              {{- range $key, $val := . }}
+                - name: {{ $key }}
+                  value: {{ $val | quote }}
+              {{- end }}
+              {{- end }}
               resources:
                 requests:
-                  cpu: 1
-                  memory: 1Gi
-              {{- if $.Spec.TelemetryKeeper.Spec.Env}}
-              env:
-              {{- range $key, $val := $.Spec.TelemetryKeeper.Spec.Env }}
-              - name: {{ $key }}
-                value: {{ $val | quote }}
-              {{- end }}
-              {{ end }}
+                  cpu: 100m
+                  memory: 256Mi
     volumeClaimTemplates:
       - name: default
+        reclaimPolicy: Retain
         spec:
           accessModes:
             - ReadWriteOnce
