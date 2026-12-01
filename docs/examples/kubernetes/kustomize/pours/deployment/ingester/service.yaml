@@ -5,24 +5,41 @@ metadata:
     app.kubernetes.io/component: ingester
     app.kubernetes.io/instance: signoz
     app.kubernetes.io/managed-by: kustomize
-    app.kubernetes.io/name: signoz-ingester
+    app.kubernetes.io/name: signoz
+    app.kubernetes.io/version: latest
   name: signoz-ingester
 spec:
   ports:
-  - name: otlp-grpc
+  - name: jaeger-grpc
+    port: 14250
+    protocol: TCP
+    targetPort: jaeger-grpc
+  - name: jaeger-thrift
+    port: 14268
+    protocol: TCP
+    targetPort: jaeger-thrift
+  - name: logsheroku
+    port: 8081
+    protocol: TCP
+    targetPort: logsheroku
+  - name: logsjson
+    port: 8082
+    protocol: TCP
+    targetPort: logsjson
+  - name: metrics
+    port: 8888
+    protocol: TCP
+    targetPort: metrics
+  - name: otlp
     port: 4317
     protocol: TCP
-    targetPort: 4317
+    targetPort: otlp
   - name: otlp-http
     port: 4318
     protocol: TCP
-    targetPort: 4318
-  - name: health
-    port: 13133
-    protocol: TCP
-    targetPort: 13133
+    targetPort: otlp-http
   selector:
     app.kubernetes.io/component: ingester
     app.kubernetes.io/instance: signoz
-    app.kubernetes.io/name: signoz-ingester
+    app.kubernetes.io/name: signoz
   type: ClusterIP

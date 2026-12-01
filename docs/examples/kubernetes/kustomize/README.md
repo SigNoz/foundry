@@ -12,7 +12,7 @@ Deploys SigNoz on Kubernetes using Kustomize. Foundry generates per-component di
 
 ## Prerequisites
 
-- Kubernetes cluster (1.24+)
+- Kubernetes cluster (1.25+)
 - `kubectl` with kustomize support
 
 ## Configuration
@@ -46,7 +46,7 @@ kubectl apply -k pours/deployment/
 ```
 
 > [!NOTE]
-> `pours/deployment/kustomization.yaml` covers the namespace and the SigNoz components only. `operators/clickhouse-operator` is a separate tier: it lists the four Altinity CRDs (v0.25.3) as remote resources, so applying it needs network access to raw.githubusercontent.com, and it has to be applied and established before the root, which is what `foundryctl cast` does.
+> `pours/deployment/kustomization.yaml` covers the namespace and the SigNoz components only. `operators/clickhouse-operator` is a separate tier: it lists the four Altinity CRDs (v0.27.4) as remote resources, so applying it needs network access to raw.githubusercontent.com, and it has to be applied and established before the root, which is what `foundryctl cast` does.
 
 ## Generated output
 
@@ -64,14 +64,17 @@ pours/deployment/
     service.yaml
     configmap.yaml
     serviceaccount.yaml
+    clusterrole.yaml
+    clusterrolebinding.yaml
     kustomization.yaml
   operators/
     clickhouse-operator/
       namespace.yaml
       deployment.yaml
-      clusterrole.yaml
-      clusterrolebinding.yaml
+      role.yaml
+      rolebinding.yaml
       configmap.yaml
+      secret.yaml
       service.yaml
       serviceaccount.yaml
       kustomization.yaml
@@ -79,6 +82,7 @@ pours/deployment/
     clickhouse/
       clickhouseinstallation.yaml
       configmap.yaml
+      serviceaccount.yaml
       kustomization.yaml
   telemetrykeeper/
     clickhousekeeper/
@@ -89,7 +93,9 @@ pours/deployment/
       statefulset.yaml
       service.yaml
       serviceaccount.yaml
-        kustomization.yaml
+      secret.yaml
+      configmap.yaml
+      kustomization.yaml
   telemetrystore-migrator/
     job.yaml
     kustomization.yaml
@@ -193,12 +199,12 @@ spec:
           value:
             - target:
                 kind: StatefulSet
-                name: signoz-signoz
+                name: signoz
               patch: |-
                 apiVersion: apps/v1
                 kind: StatefulSet
                 metadata:
-                  name: signoz-signoz
+                  name: signoz
                 spec:
                   template:
                     spec:
@@ -228,7 +234,7 @@ patches:
 - path: increase-resources.yaml
   target:
     kind: StatefulSet
-    name: signoz-clickhouse
+    name: signoz
 ```
 
 ```bash
@@ -258,4 +264,4 @@ spec:
     mode: kubernetes
 ```
 
-Resource names stay on `metadata.name`, so the SigNoz StatefulSet is still `signoz-signoz`; only the namespace moves.
+Resource names stay on `metadata.name`, so the SigNoz StatefulSet is still `signoz`; only the namespace moves.

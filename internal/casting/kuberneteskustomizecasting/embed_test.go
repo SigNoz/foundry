@@ -16,41 +16,47 @@ import (
 
 func TestNotEmptyAndValid(t *testing.T) {
 	templates := map[string]*domain.Template{
-		"clickhouseOperatorClusterrole":        clickhouseOperatorClusterrole,
-		"clickhouseOperatorClusterrolebinding": clickhouseOperatorClusterrolebinding,
-		"clickhouseOperatorConfigmap":          clickhouseOperatorConfigmap,
-		"clickhouseOperatorDeployment":         clickhouseOperatorDeployment,
-		"clickhouseOperatorService":            clickhouseOperatorService,
-		"clickhouseOperatorServiceaccount":     clickhouseOperatorServiceaccount,
-		"clickhouseOperatorKustomization":      clickhouseOperatorKustomization,
-		"clickhouseOperatorNamespace":          clickhouseOperatorNamespace,
-		"clickhouseInstanceInstallation":       clickhouseInstanceInstallation,
-		"clickhouseInstanceConfigmap":          clickhouseInstanceConfigmap,
-		"clickhouseInstallationKustomization":  clickhouseInstallationKustomization,
-		"clickhouseKeeperInstallation":         clickhouseKeeperInstallation,
-		"clickhouseKeeperKustomization":        clickhouseKeeperKustomization,
-		"signozService":                        signozService,
-		"signozServiceaccount":                 signozServiceaccount,
-		"signozStatefulset":                    signozStatefulset,
-		"signozKustomization":                  signozKustomization,
-		"mcpDeployment":                        mcpDeployment,
-		"mcpService":                           mcpService,
-		"mcpServiceaccount":                    mcpServiceaccount,
-		"mcpKustomization":                     mcpKustomization,
-		"ingesterConfigmap":                    ingesterConfigmap,
-		"ingesterDeployment":                   ingesterDeployment,
-		"ingesterService":                      ingesterService,
-		"ingesterServiceaccount":               ingesterServiceaccount,
-		"ingesterKustomization":                ingesterKustomization,
-		"metastoreService":                     metastoreService,
-		"metastoreServiceaccount":              metastoreServiceaccount,
-		"metastoreStatefulset":                 metastoreStatefulset,
-		"metastoreKustomization":               metastoreKustomization,
-		"telemetrystoreMigratorJob":            telemetrystoreMigratorJob,
-		"telemetrystoreMigratorKustomization":  telemetrystoreMigratorKustomization,
-		"deploymentNamespace":                  deploymentNamespace,
-		"deploymentKustomization":              deploymentKustomization,
-		"telemetryStoreOverrideTemplate":       telemetryStoreOverrideTemplate,
+		"clickhouseOperatorRole":              clickhouseOperatorRole,
+		"clickhouseOperatorRolebinding":       clickhouseOperatorRolebinding,
+		"clickhouseOperatorSecret":            clickhouseOperatorSecret,
+		"clickhouseOperatorConfigmap":         clickhouseOperatorConfigmap,
+		"clickhouseOperatorDeployment":        clickhouseOperatorDeployment,
+		"clickhouseOperatorService":           clickhouseOperatorService,
+		"clickhouseOperatorServiceaccount":    clickhouseOperatorServiceaccount,
+		"clickhouseOperatorKustomization":     clickhouseOperatorKustomization,
+		"clickhouseOperatorNamespace":         clickhouseOperatorNamespace,
+		"clickhouseInstanceServiceaccount":    clickhouseInstanceServiceaccount,
+		"clickhouseInstanceInstallation":      clickhouseInstanceInstallation,
+		"clickhouseInstanceConfigmap":         clickhouseInstanceConfigmap,
+		"clickhouseInstallationKustomization": clickhouseInstallationKustomization,
+		"clickhouseKeeperInstallation":        clickhouseKeeperInstallation,
+		"clickhouseKeeperKustomization":       clickhouseKeeperKustomization,
+		"signozService":                       signozService,
+		"signozServiceaccount":                signozServiceaccount,
+		"signozStatefulset":                   signozStatefulset,
+		"signozKustomization":                 signozKustomization,
+		"mcpDeployment":                       mcpDeployment,
+		"mcpService":                          mcpService,
+		"mcpServiceaccount":                   mcpServiceaccount,
+		"mcpKustomization":                    mcpKustomization,
+		"ingesterClusterrole":                 ingesterClusterrole,
+		"ingesterClusterrolebinding":          ingesterClusterrolebinding,
+		"ingesterConfigmap":                   ingesterConfigmap,
+		"ingesterDeployment":                  ingesterDeployment,
+		"ingesterService":                     ingesterService,
+		"ingesterServiceaccount":              ingesterServiceaccount,
+		"ingesterKustomization":               ingesterKustomization,
+		"metastoreService":                    metastoreService,
+		"metastoreServiceaccount":             metastoreServiceaccount,
+		"metastoreStatefulset":                metastoreStatefulset,
+		"metastoreConfigmap":                  metastoreConfigmap,
+		"metastoreSecret":                     metastoreSecret,
+		"metastoreKustomization":              metastoreKustomization,
+		"telemetrystoreMigratorJob":           telemetrystoreMigratorJob,
+		"telemetrystoreMigratorKustomization": telemetrystoreMigratorKustomization,
+		"deploymentNamespace":                 deploymentNamespace,
+		"deploymentKustomization":             deploymentKustomization,
+		"telemetryStoreOverrideTemplate":      telemetryStoreOverrideTemplate,
 	}
 
 	// The clickhouse templates index Spec.Config.Data, which the default casting types as an empty map; nil cannot be indexed.
@@ -69,19 +75,16 @@ func assertPlacement(t *testing.T, materials map[string]domain.StructuredMateria
 	t.Helper()
 
 	for path, field := range map[string]string{
-		"deployment/kustomization.yaml":                                    "namespace",
-		"deployment/namespace.yaml":                                        "metadata.name",
-		"deployment/operators/clickhouse-operator/kustomization.yaml":      "namespace",
-		"deployment/operators/clickhouse-operator/namespace.yaml":          "metadata.name",
-		"deployment/operators/clickhouse-operator/clusterrolebinding.yaml": "subjects.0.namespace",
+		"deployment/kustomization.yaml":                               "namespace",
+		"deployment/namespace.yaml":                                   "metadata.name",
+		"deployment/operators/clickhouse-operator/kustomization.yaml": "namespace",
+		"deployment/operators/clickhouse-operator/namespace.yaml":     "metadata.name",
+		"deployment/operators/clickhouse-operator/rolebinding.yaml":   "subjects.0.namespace",
 	} {
 		value, err := materials[path].GetBytes(field)
 		require.NoError(t, err, "%s %s", path, field)
 		assert.Equal(t, expectedNamespace, string(value), "%s %s", path, field)
 	}
-
-	operator := string(materials["deployment/operators/clickhouse-operator/configmap.yaml"].FmtContents())
-	assert.Contains(t, operator, `namespace: "`+expectedNamespace+`"`)
 }
 
 func TestForge(t *testing.T) {
@@ -115,7 +118,7 @@ func TestForge(t *testing.T) {
 				signoz := materials["deployment/signoz/statefulset.yaml"]
 				sa, err := signoz.GetBytes("spec.template.spec.serviceAccountName")
 				require.NoError(t, err)
-				assert.Equal(t, "signoz-signoz", string(sa))
+				assert.Equal(t, "signoz", string(sa))
 				claims, _ := signoz.GetBytes("spec.volumeClaimTemplates")
 				assert.Empty(t, claims)
 
@@ -152,7 +155,7 @@ func TestForge(t *testing.T) {
 				signoz := materials["deployment/signoz/statefulset.yaml"]
 				claim, err := signoz.GetBytes("spec.volumeClaimTemplates.0.metadata.name")
 				require.NoError(t, err)
-				assert.Equal(t, "data", string(claim))
+				assert.Equal(t, "signoz-db", string(claim))
 				mount, err := signoz.GetBytes("spec.template.spec.containers.0.volumeMounts.0.mountPath")
 				require.NoError(t, err)
 				assert.Equal(t, "/var/lib/signoz", string(mount))
@@ -217,9 +220,9 @@ func TestForge(t *testing.T) {
 				// Names stay on metadata.name wherever the namespace moves.
 				signoz, err := materials["deployment/signoz/statefulset.yaml"].GetBytes("metadata.name")
 				require.NoError(t, err)
-				assert.Equal(t, "signoz-signoz", string(signoz))
+				assert.Equal(t, "signoz", string(signoz))
 
-				binding, err := materials["deployment/operators/clickhouse-operator/clusterrolebinding.yaml"].GetBytes("subjects.0.name")
+				binding, err := materials["deployment/operators/clickhouse-operator/rolebinding.yaml"].GetBytes("subjects.0.name")
 				require.NoError(t, err)
 				assert.Equal(t, "signoz-telemetrystore-clickhouse-operator", string(binding))
 			},
@@ -277,6 +280,42 @@ func TestForge(t *testing.T) {
 			}
 
 			tc.check(t, byPath)
+		})
+	}
+}
+
+func TestEnrichTelemetryKeeper(t *testing.T) {
+	for _, test := range []struct {
+		name           string
+		replicas       int
+		pass           bool
+		expectedClient []string
+		expectedRaft   []string
+	}{
+		{
+			name:           "Replicas_Valid",
+			replicas:       3,
+			pass:           true,
+			expectedClient: []string{"tcp://keeper-signoz-telemetrykeeper:2181", "tcp://chk-signoz-telemetrykeeper-cluster-0-1:2181", "tcp://chk-signoz-telemetrykeeper-cluster-0-2:2181"},
+			expectedRaft:   []string{"tcp://chk-signoz-telemetrykeeper-cluster-0-0:9444", "tcp://chk-signoz-telemetrykeeper-cluster-0-1:9444", "tcp://chk-signoz-telemetrykeeper-cluster-0-2:9444"},
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			config := installation.Default(&installation.Casting{})
+			config.Spec.TelemetryKeeper.Spec.Cluster.Replicas = v1alpha1.IntPtr(test.replicas)
+
+			enricher, err := newKustomizeMoldingEnricher(config)
+			require.NoError(t, err)
+
+			err = enricher.EnrichStatus(t.Context(), v1alpha1.MoldingKindTelemetryKeeper, config)
+			if !test.pass {
+				require.Error(t, err)
+				return
+			}
+			require.NoError(t, err)
+
+			assert.Equal(t, test.expectedClient, config.Spec.TelemetryKeeper.Status.Addresses.Client)
+			assert.Equal(t, test.expectedRaft, config.Spec.TelemetryKeeper.Status.Addresses.Raft)
 		})
 	}
 }

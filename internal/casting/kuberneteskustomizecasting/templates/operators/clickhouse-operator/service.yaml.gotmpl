@@ -4,9 +4,10 @@ kind: Service
 metadata:
   name: {{ $name }}-metrics
   labels:
-    app.kubernetes.io/name: {{ $name }}
-    app.kubernetes.io/instance: {{ $name }}
-    app.kubernetes.io/version: "0.25.3"
+    app.kubernetes.io/name: clickhouse-operator
+    app.kubernetes.io/instance: {{ $.Metadata.Name }}
+    app.kubernetes.io/version: "0.27.4"
+    app.kubernetes.io/managed-by: kustomize
 spec:
   ports:
     - port: 8888
@@ -14,5 +15,5 @@ spec:
     - port: 9999
       name: op-metrics
   selector:
-    app.kubernetes.io/name: {{ $name }}
-    app.kubernetes.io/instance: {{ $name }}
+    app.kubernetes.io/name: clickhouse-operator
+    app.kubernetes.io/instance: {{ $.Metadata.Name }}

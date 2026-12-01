@@ -14,7 +14,7 @@ For patch reference, see [Patches](../../../concepts/patches.md).
 
 ## Prerequisites
 
-- Kubernetes cluster (1.24+)
+- Kubernetes cluster (1.25+)
 - `kubectl` with kustomize support
 - Cloud provider storage class (for example, `gp3` on AWS)
 
@@ -141,7 +141,7 @@ Same structure as [kubernetes/kustomize](../kustomize/), with patches applied to
 
 Sets the storage class on volume claim templates. Adjust for your cloud provider: `gp3` on AWS, `pd-ssd` on GCP, `managed-premium` on Azure.
 
-ClickHouse has two volume claim templates (`data-0` and `default`). Both should use the same storage class.
+ClickHouse has two volume claim templates (`data-volumeclaim-template` and `data-0`). Both should use the same storage class.
 
 ### Resource limits
 

@@ -1,11 +1,13 @@
+{{- $name := print $.Metadata.Name "-telemetrystore-" $.Spec.TelemetryStore.Kind "-operator" -}}
 apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRole
+kind: Role
 metadata:
-  name: {{ $.Metadata.Name }}-telemetrystore-{{ $.Spec.TelemetryStore.Kind }}-operator
+  name: {{ $name }}
   labels:
-    app.kubernetes.io/name: {{ $.Metadata.Name }}-telemetrystore-{{ $.Spec.TelemetryStore.Kind }}-operator
-    app.kubernetes.io/instance: {{ $.Metadata.Name }}-telemetrystore-{{ $.Spec.TelemetryStore.Kind }}-operator
-    app.kubernetes.io/version: "0.25.3"
+    app.kubernetes.io/name: clickhouse-operator
+    app.kubernetes.io/instance: {{ $.Metadata.Name }}
+    app.kubernetes.io/version: "0.27.4"
+    app.kubernetes.io/managed-by: kustomize
 rules:
   #
   # Core API group
@@ -97,7 +99,7 @@ rules:
     resources:
       - deployments
     resourceNames:
-      - clickhouse-operator
+      - {{ $name }}
     verbs:
       - get
       - patch
@@ -118,6 +120,17 @@ rules:
       - watch
       - create
       - delete
+  #
+  # discovery.* resources
+  #
+  - apiGroups:
+      - discovery.k8s.io
+    resources:
+      - endpointslices
+    verbs:
+      - get
+      - list
+      - watch
   #
   # apiextensions
   #

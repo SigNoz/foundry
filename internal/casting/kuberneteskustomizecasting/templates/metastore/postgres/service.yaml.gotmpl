@@ -1,13 +1,13 @@
-{{- $name := print $.Metadata.Name "-metastore" -}}
+{{- $name := print $.Metadata.Name "-metastore-" $.Spec.MetaStore.Kind -}}
 apiVersion: v1
 kind: Service
 metadata:
   name: {{ $name }}
   labels:
-    app.kubernetes.io/component: metastore
+    app.kubernetes.io/name: postgres
     app.kubernetes.io/instance: {{ $.Metadata.Name }}
+    app.kubernetes.io/version: {{ $.Spec.MetaStore.Spec.Version | quote }}
     app.kubernetes.io/managed-by: kustomize
-    app.kubernetes.io/name: {{ $name }}
 spec:
   type: ClusterIP
   ports:
@@ -16,6 +16,5 @@ spec:
       protocol: TCP
       targetPort: tcp-postgresql
   selector:
-    app.kubernetes.io/name: {{ $name }}
+    app.kubernetes.io/name: postgres
     app.kubernetes.io/instance: {{ $.Metadata.Name }}
-    app.kubernetes.io/component: metastore

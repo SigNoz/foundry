@@ -1,7 +1,13 @@
 apiVersion: clickhouse-keeper.altinity.com/v1
 kind: ClickHouseKeeperInstallation
 metadata:
-  name: signoz-clickhouse-keeper
+  labels:
+    app.kubernetes.io/component: keeper
+    app.kubernetes.io/instance: signoz
+    app.kubernetes.io/managed-by: kustomize
+    app.kubernetes.io/name: keeper
+    app.kubernetes.io/version: 25.12.5
+  name: signoz-telemetrykeeper
 spec:
   configuration:
     clusters:
@@ -13,20 +19,32 @@ spec:
       keeper_server/four_letter_word_white_list: '*'
       listen_host: 0.0.0.0
       logger/console: "true"
-      logger/level: trace
+      logger/formatting/type: json
+      logger/level: warning
+      prometheus/asynchronous_metrics: "true"
+      prometheus/endpoint: /metrics
+      prometheus/events: "true"
+      prometheus/metrics: "true"
+      prometheus/port: "9141"
   defaults:
     templates:
       dataVolumeClaimTemplate: default
       podTemplate: default
+  reconciling:
+    cleanup:
+      unknownObjects:
+        pvc: Retain
   templates:
     podTemplates:
     - metadata:
+        annotations:
+          signoz.io/path: /metrics
+          signoz.io/port: "9141"
+          signoz.io/scrape: "true"
         labels:
-          app.kubernetes.io/component: telemetrykeeper
+          app.kubernetes.io/component: keeper
           app.kubernetes.io/instance: signoz
-          app.kubernetes.io/managed-by: kustomize
-          app.kubernetes.io/name: signoz-clickhouse-keeper
-          app.kubernetes.io/part-of: signoz
+          app.kubernetes.io/name: keeper
       name: default
       spec:
         containers:
@@ -35,12 +53,13 @@ spec:
           name: clickhouse-keeper
           resources:
             requests:
-              cpu: 1
-              memory: 1Gi
+              cpu: 100m
+              memory: 256Mi
         securityContext:
           fsGroup: 101
     volumeClaimTemplates:
     - name: default
+      reclaimPolicy: Retain
       spec:
         accessModes:
         - ReadWriteOnce

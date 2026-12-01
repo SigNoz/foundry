@@ -2,11 +2,11 @@ apiVersion: v1
 kind: Service
 metadata:
   labels:
-    app.kubernetes.io/component: metastore
     app.kubernetes.io/instance: signoz
     app.kubernetes.io/managed-by: kustomize
-    app.kubernetes.io/name: signoz-metastore
-  name: signoz-metastore
+    app.kubernetes.io/name: postgres
+    app.kubernetes.io/version: "16"
+  name: signoz-metastore-postgres
 spec:
   ports:
   - name: tcp-postgresql
@@ -14,7 +14,6 @@ spec:
     protocol: TCP
     targetPort: tcp-postgresql
   selector:
-    app.kubernetes.io/component: metastore
     app.kubernetes.io/instance: signoz
-    app.kubernetes.io/name: signoz-metastore
+    app.kubernetes.io/name: postgres
   type: ClusterIP

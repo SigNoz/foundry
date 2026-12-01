@@ -4,12 +4,13 @@ kind: ConfigMap
 metadata:
   name: {{ $name }}
   labels:
-    app.kubernetes.io/name: {{ $name }}
+    app.kubernetes.io/name: signoz
     app.kubernetes.io/instance: {{ $.Metadata.Name }}
     app.kubernetes.io/component: ingester
+    app.kubernetes.io/version: {{ $.Spec.Ingester.Spec.Version | quote }}
     app.kubernetes.io/managed-by: kustomize
 data:
-{{- range $filename, $content := $.Spec.Ingester.Spec.Config.Data }}
-  {{ $filename }}: |-
-{{ $content | indent 4 }}
-{{- end }}
+  otel-collector-config.yaml: |-
+{{ index $.Spec.Ingester.Spec.Config.Data "ingester.yaml" | indent 4 }}
+  otel-collector-opamp-config.yaml: |-
+{{ index $.Spec.Ingester.Spec.Config.Data "opamp.yaml" | indent 4 }}

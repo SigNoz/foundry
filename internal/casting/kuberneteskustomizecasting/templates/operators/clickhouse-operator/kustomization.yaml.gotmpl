@@ -1,4 +1,4 @@
-# based on manfiest https://github.com/Altinity/clickhouse-operator/releases/download/release-0.25.3/altinity-clickhouse-operator-0.25.3.tgz
+# based on manfiest https://github.com/Altinity/clickhouse-operator/releases/download/release-0.27.4/altinity-clickhouse-operator-0.27.4.tgz
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
@@ -7,13 +7,14 @@ namespace: {{ $.Namespace }}
 
 resources:
 - namespace.yaml
-- https://raw.githubusercontent.com/Altinity/clickhouse-operator/0.25.3/deploy/operatorhub/0.25.3/clickhouseinstallations.clickhouse.altinity.com.crd.yaml
-- https://raw.githubusercontent.com/Altinity/clickhouse-operator/0.25.3/deploy/operatorhub/0.25.3/clickhouseinstallationtemplates.clickhouse.altinity.com.crd.yaml
-- https://raw.githubusercontent.com/Altinity/clickhouse-operator/0.25.3/deploy/operatorhub/0.25.3/clickhouseoperatorconfigurations.clickhouse.altinity.com.crd.yaml
-- https://raw.githubusercontent.com/Altinity/clickhouse-operator/0.25.3/deploy/operatorhub/0.25.3/clickhousekeeperinstallations.clickhouse-keeper.altinity.com.crd.yaml
+- https://raw.githubusercontent.com/Altinity/clickhouse-operator/0.27.4/deploy/operatorhub/0.27.4/clickhouseinstallations.clickhouse.altinity.com.crd.yaml
+- https://raw.githubusercontent.com/Altinity/clickhouse-operator/0.27.4/deploy/operatorhub/0.27.4/clickhouseinstallationtemplates.clickhouse.altinity.com.crd.yaml
+- https://raw.githubusercontent.com/Altinity/clickhouse-operator/0.27.4/deploy/operatorhub/0.27.4/clickhouseoperatorconfigurations.clickhouse.altinity.com.crd.yaml
+- https://raw.githubusercontent.com/Altinity/clickhouse-operator/0.27.4/deploy/operatorhub/0.27.4/clickhousekeeperinstallations.clickhouse-keeper.altinity.com.crd.yaml
 - serviceaccount.yaml
+- secret.yaml
 - configmap.yaml
-- clusterrole.yaml
-- clusterrolebinding.yaml
+- role.yaml
+- rolebinding.yaml
 - service.yaml
 - deployment.yaml

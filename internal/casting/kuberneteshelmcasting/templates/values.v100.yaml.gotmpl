@@ -1,0 +1,107 @@
+{{- $store := derefBool $.Spec.TelemetryStore.Spec.Enabled }}
+{{- $postgres := and (derefBool $.Spec.MetaStore.Spec.Enabled) (eq $.Spec.MetaStore.Kind.String "postgres") }}
+{{- $keeper := and $store (derefBool $.Spec.TelemetryKeeper.Spec.Enabled) }}
+{{- $clickhouseKeeper := and $keeper (eq $.Spec.TelemetryKeeper.Kind.String "clickhousekeeper") }}
+{{- $zookeeper := and $keeper (eq $.Spec.TelemetryKeeper.Kind.String "zookeeper") }}
+fullnameOverride: {{ $.Metadata.Name }}
+clickhouse:
+  enabled: {{ $store }}
+  {{- if $store }}
+  fullnameOverride: {{ $.Metadata.Name }}-telemetrystore-{{ $.Spec.TelemetryStore.Kind }}
+  image:
+    {{- with parseImage $.Spec.TelemetryStore.Spec.Image }}
+    repository: {{ with .Registry }}{{ . }}/{{ end }}{{ .Repository }}
+    tag: {{ .Tag | quote }}
+    {{- end }}
+  layout:
+    shardsCount: {{ derefIntDefault $.Spec.TelemetryStore.Spec.Cluster.Shards 1 }}
+    replicasCount: {{ add (derefInt $.Spec.TelemetryStore.Spec.Cluster.Replicas) 1 }}
+  {{- end }}
+{{- if $store }}
+altinity-clickhouse-operator:
+  fullnameOverride: {{ $.Metadata.Name }}-telemetrystore-{{ $.Spec.TelemetryStore.Kind }}-operator
+{{- end }}
+keeper:
+  enabled: {{ $clickhouseKeeper }}
+  {{- if $clickhouseKeeper }}
+  fullnameOverride: {{ $.Metadata.Name }}-telemetrykeeper
+  image:
+    {{- with parseImage $.Spec.TelemetryKeeper.Spec.Image }}
+    repository: {{ with .Registry }}{{ . }}/{{ end }}{{ .Repository }}
+    tag: {{ .Tag | quote }}
+    {{- end }}
+  replicaCount: {{ derefIntDefault $.Spec.TelemetryKeeper.Spec.Cluster.Replicas 1 }}
+  {{- end }}
+zookeeper:
+  enabled: {{ $zookeeper }}
+  {{- if $zookeeper }}
+  fullnameOverride: {{ $.Metadata.Name }}-telemetrykeeper-zookeeper
+  image:
+    {{- with parseImage $.Spec.TelemetryKeeper.Spec.Image }}
+    {{- with .Registry }}
+    registry: {{ . }}
+    {{- end }}
+    repository: {{ .Repository }}
+    tag: {{ .Tag | quote }}
+    {{- end }}
+  replicaCount: {{ derefIntDefault $.Spec.TelemetryKeeper.Spec.Cluster.Replicas 1 }}
+  {{- end }}
+signoz:
+  image:
+    {{- with parseImage $.Spec.Signoz.Spec.Image }}
+    repository: {{ with .Registry }}{{ . }}/{{ end }}{{ .Repository }}
+    tag: {{ .Tag | quote }}
+    {{- end }}
+  replicaCount: {{ derefIntDefault $.Spec.Signoz.Spec.Cluster.Replicas 1 }}
+  {{- $env := fromYaml (toYaml $.Spec.Signoz.Spec.Env) }}
+  {{- if $store }}{{ $env = omit $env "SIGNOZ_TELEMETRYSTORE_PROVIDER" "SIGNOZ_TELEMETRYSTORE_CLICKHOUSE_DSN" }}{{ end }}
+  {{- if $postgres }}{{ $env = omit $env "SIGNOZ_SQLSTORE_PROVIDER" "SIGNOZ_SQLSTORE_POSTGRES_DSN" }}{{ end }}
+  {{- with $env }}
+  env:
+{{ toYaml . | indent 4 }}
+  {{- end }}
+otelCollector:
+  name: ingester
+  image:
+    {{- with parseImage $.Spec.Ingester.Spec.Image }}
+    repository: {{ with .Registry }}{{ . }}/{{ end }}{{ .Repository }}
+    tag: {{ .Tag | quote }}
+    {{- end }}
+  replicaCount: {{ derefIntDefault $.Spec.Ingester.Spec.Cluster.Replicas 1 }}
+  {{- with $.Spec.Ingester.Spec.Env }}
+  env:
+{{ toYaml . | indent 4 }}
+  {{- end }}
+postgresql:
+  enabled: {{ $postgres }}
+  {{- if $postgres }}
+  fullnameOverride: {{ $.Metadata.Name }}-metastore-postgres
+  image:
+    {{- with parseImage $.Spec.MetaStore.Spec.Image }}
+    {{- with .Registry }}
+    registry: {{ . }}
+    {{- end }}
+    repository: {{ .Repository }}
+    tag: {{ .Tag | quote }}
+    {{- end }}
+  {{- with $.Spec.MetaStore.Spec.Env }}
+  auth:
+    {{- with index . "POSTGRES_DB" }}
+    database: {{ . }}
+    {{- end }}
+    {{- with index . "POSTGRES_USER" }}
+    username: {{ . }}
+    {{- end }}
+    {{- with index . "POSTGRES_PASSWORD" }}
+    password: {{ . | quote }}
+    {{- end }}
+  {{- end }}
+  {{- end }}
+telemetryStoreMigrator:
+  name: {{ $.Metadata.Name }}-telemetrystore-migrator
+  {{- with index $.Spec.Ingester.Spec.Env "SIGNOZ_OTEL_COLLECTOR_TIMEOUT" }}
+  timeout: {{ . | quote }}
+  {{- end }}
+  {{- with index $.Spec.Ingester.Spec.Env "SIGNOZ_OTEL_COLLECTOR_CLICKHOUSE_REPLICATION" }}
+  enableReplication: {{ . }}
+  {{- end }}

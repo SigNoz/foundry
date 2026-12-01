@@ -1,17 +1,23 @@
-{{- $name := print $.Metadata.Name "-clickhouse" -}}
-{{- $keeperName := print $.Metadata.Name "-clickhouse-keeper" -}}
+{{- $name := print $.Metadata.Name "-telemetrystore-" $.Spec.TelemetryStore.Kind -}}
 apiVersion: clickhouse.altinity.com/v1
 kind: ClickHouseInstallation
 metadata:
   name: {{ $name }}
   labels:
-    app.kubernetes.io/name: {{ $name }}
+    app.kubernetes.io/name: clickhouse
     app.kubernetes.io/instance: {{ $.Metadata.Name }}
+    app.kubernetes.io/component: clickhouse
     app.kubernetes.io/version: {{ $.Spec.TelemetryStore.Spec.Version | quote }}
-    app.kubernetes.io/component: telemetrystore
-    app.kubernetes.io/part-of: signoz
     app.kubernetes.io/managed-by: kustomize
 spec:
+  defaults:
+    templates:
+      dataVolumeClaimTemplate: data-volumeclaim-template
+      serviceTemplate: service-template
+  reconciling:
+    cleanup:
+      unknownObjects:
+        pvc: Retain
   configuration:
     files:
 {{- $configData := $.Spec.TelemetryStore.Spec.Config.Data }}
@@ -62,154 +68,158 @@ spec:
 {{ index $config "quotas" | flattenKeys | toYaml | indent 6 }}
 {{- end }}
     clusters:
-    - name: cluster
-      layout:
-        replicasCount: {{ add (int $.Spec.TelemetryStore.Spec.Cluster.Replicas) 1 }}
-        shardsCount: {{ int $.Spec.TelemetryStore.Spec.Cluster.Shards }}
+      - name: cluster
+        templates:
+          podTemplate: pod-template
+        layout:
+          replicasCount: {{ add (int $.Spec.TelemetryStore.Spec.Cluster.Replicas) 1 }}
+          shardsCount: {{ int $.Spec.TelemetryStore.Spec.Cluster.Shards }}
     zookeeper:
       nodes:
-        - host: keeper-{{ $keeperName }}
+        - host: keeper-{{ $.Metadata.Name }}-telemetrykeeper
           port: 2181
-  defaults:
-    templates:
-      podTemplate: default
-      serviceTemplate: default
   templates:
     podTemplates:
-    - name: default
-      metadata:
-        labels:
-          app.kubernetes.io/component: telemetrystore
-          app.kubernetes.io/name: {{ $name }}
-          app.kubernetes.io/instance: {{ $.Metadata.Name }}
-          app.kubernetes.io/version: {{ $.Spec.TelemetryStore.Spec.Version | quote }}
-      spec:
-        containers:
-        - command:
-          - /bin/bash
-          - -c
-          - /usr/bin/clickhouse-server --config-file=/etc/clickhouse-server/config.xml
-          image: {{ $.Spec.TelemetryStore.Spec.Image }}
-          imagePullPolicy: IfNotPresent
-          livenessProbe:
-            failureThreshold: 10
-            httpGet:
-              path: /ping
-              port: http
-            initialDelaySeconds: 60
-            periodSeconds: 3
-            successThreshold: 1
-            timeoutSeconds: 1
-          name: clickhouse
+      - name: pod-template
+        metadata:
+          labels:
+            app.kubernetes.io/name: clickhouse
+            app.kubernetes.io/instance: {{ $.Metadata.Name }}
+            app.kubernetes.io/component: clickhouse
+          annotations:
+            signoz.io/path: /metrics
+            signoz.io/port: "9363"
+            signoz.io/scrape: "true"
+        spec:
+          serviceAccountName: {{ $name }}
+          securityContext:
+            fsGroup: 101
+            fsGroupChangePolicy: OnRootMismatch
+            runAsGroup: 101
+            runAsUser: 101
+          volumes:
+            - name: shared-binary-volume
+              emptyDir: {}
+            - name: custom-functions-volume
+              configMap:
+                name: {{ $name }}-custom-functions
+          initContainers:
+            - name: {{ $name }}-udf-init
+              image: {{ $.Spec.TelemetryStore.Spec.Image }}
+              imagePullPolicy: IfNotPresent
+              command:
+                - sh
+                - -c
+                - |
+                  set -e
+                  version="v0.0.1"
+                  node_os=$(uname -s | tr '[:upper:]' '[:lower:]')
+                  node_arch=$(uname -m | sed s/aarch64/arm64/ | sed s/x86_64/amd64/)
+                  echo "Fetching histogram-binary for ${node_os}/${node_arch}"
+                  cd /tmp
+                  wget -O histogram-quantile.tar.gz "https://github.com/SigNoz/signoz/releases/download/histogram-quantile%2F${version}/histogram-quantile_${node_os}_${node_arch}.tar.gz"
+                  tar -xzf histogram-quantile.tar.gz
+                  chmod +x histogram-quantile
+                  mv histogram-quantile /var/lib/clickhouse/user_scripts/histogramQuantile
+                  echo "histogram-quantile installed successfully"
+              volumeMounts:
+                - name: shared-binary-volume
+                  mountPath: /var/lib/clickhouse/user_scripts
+          containers:
+            - name: clickhouse
+              image: {{ $.Spec.TelemetryStore.Spec.Image }}
+              imagePullPolicy: IfNotPresent
+              command:
+                - /bin/bash
+                - -c
+                - /usr/bin/clickhouse-server --config-file=/etc/clickhouse-server/config.xml
+              {{- with $.Spec.TelemetryStore.Spec.Env }}
+              env:
+              {{- range $key, $val := . }}
+                - name: {{ $key }}
+                  value: {{ $val | quote }}
+              {{- end }}
+              {{- end }}
+              ports:
+                - name: http
+                  containerPort: 8123
+                - name: client
+                  containerPort: 9000
+                - name: interserver
+                  containerPort: 9009
+              startupProbe:
+                failureThreshold: 30
+                httpGet:
+                  path: /ping
+                  port: http
+                initialDelaySeconds: 30
+                periodSeconds: 10
+                successThreshold: 1
+                timeoutSeconds: 5
+              livenessProbe:
+                failureThreshold: 10
+                httpGet:
+                  path: /ping
+                  port: http
+                initialDelaySeconds: 60
+                periodSeconds: 3
+                successThreshold: 1
+                timeoutSeconds: 1
+              readinessProbe:
+                failureThreshold: 3
+                httpGet:
+                  path: /ping
+                  port: http
+                initialDelaySeconds: 10
+                periodSeconds: 3
+                successThreshold: 1
+                timeoutSeconds: 1
+              volumeMounts:
+                - name: shared-binary-volume
+                  mountPath: /var/lib/clickhouse/user_scripts
+                - name: custom-functions-volume
+                  mountPath: /etc/clickhouse-server/functions
+                - name: data-volumeclaim-template
+                  mountPath: /var/lib/clickhouse
+                - name: data-0
+                  mountPath: /mnt/data-0
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 200Mi
+    serviceTemplates:
+      - name: service-template
+        generateName: {{ $name }}
+        metadata:
+          labels:
+            app.kubernetes.io/name: clickhouse
+            app.kubernetes.io/instance: {{ $.Metadata.Name }}
+            app.kubernetes.io/component: clickhouse
+            app.kubernetes.io/version: {{ $.Spec.TelemetryStore.Spec.Version | quote }}
+            app.kubernetes.io/managed-by: kustomize
+        spec:
+          type: ClusterIP
           ports:
-          - containerPort: 8123
-            name: http
-          - containerPort: 9000
-            name: client
-          - containerPort: 9009
-            name: interserver
-          readinessProbe:
-            failureThreshold: 3
-            httpGet:
-              path: /ping
-              port: http
-            initialDelaySeconds: 10
-            periodSeconds: 3
-            successThreshold: 1
-            timeoutSeconds: 1
+            - name: http
+              port: 8123
+              targetPort: http
+            - name: tcp
+              port: 9000
+              targetPort: client
+    volumeClaimTemplates:
+      - name: data-volumeclaim-template
+        reclaimPolicy: Retain
+        spec:
+          accessModes:
+            - ReadWriteOnce
           resources:
             requests:
-              cpu: 500m
-              memory: 512Mi
-          startupProbe:
-            failureThreshold: 30
-            httpGet:
-              path: /ping
-              port: http
-            initialDelaySeconds: 30
-            periodSeconds: 10
-            successThreshold: 1
-            timeoutSeconds: 5
-          volumeMounts:
-          - mountPath: /var/lib/clickhouse/user_scripts
-            name: shared-binary-volume
-          - mountPath: /etc/clickhouse-server/functions
-            name: custom-functions-volume
-          - mountPath: /var/lib/clickhouse
-            name: default
-          - mountPath: /mnt/data-0
-            name: data-0
-          {{- if $.Spec.TelemetryStore.Spec.Env }}
-          env:
-          {{- range $key, $val := $.Spec.TelemetryStore.Spec.Env }}
-            - name: {{ $key }}
-              value: {{ $val | quote }}
-          {{- end }}
-          {{ end }}
-        initContainers:
-        - name: histogram
-          command:
-          - sh
-          - -c
-          - |
-            set -e
-            version="v0.0.1"
-            node_os=$(uname -s | tr '[:upper:]' '[:lower:]')
-            node_arch=$(uname -m | sed s/aarch64/arm64/ | sed s/x86_64/amd64/)
-            echo "Fetching histogram-binary for ${node_os}/${node_arch}"
-            cd /tmp
-            wget -O histogram-quantile.tar.gz "https://github.com/SigNoz/signoz/releases/download/histogram-quantile%2F${version}/histogram-quantile_${node_os}_${node_arch}.tar.gz"
-            tar -xzf histogram-quantile.tar.gz
-            chmod +x histogram-quantile
-            mv histogram-quantile /var/lib/clickhouse/user_scripts/histogramQuantile
-            echo "histogram-quantile installed successfully"
-          image: docker.io/alpine:3.18.2
-          imagePullPolicy: IfNotPresent
-          volumeMounts:
-          - mountPath: /var/lib/clickhouse/user_scripts
-            name: shared-binary-volume
-        securityContext:
-          fsGroup: 101
-          fsGroupChangePolicy: OnRootMismatch
-          runAsGroup: 101
-          runAsUser: 101
-        volumes:
-        - emptyDir: {}
-          name: shared-binary-volume
-        - configMap:
-            name: {{ $name }}-custom-functions
-          name: custom-functions-volume
-    serviceTemplates:
-    - name: default
-      generateName: {{ $name }}
-      metadata:
-        labels:
-          app.kubernetes.io/name: {{ $name }}
-          app.kubernetes.io/instance: {{ $.Metadata.Name }}
-          app.kubernetes.io/component: telemetrystore
-          app.kubernetes.io/part-of: signoz
-          app.kubernetes.io/managed-by: kustomize
-      spec:
-        ports:
-        - name: http
-          port: 8123
-        - name: tcp
-          port: 9000
-        type: ClusterIP
-    volumeClaimTemplates:
-    - name: data-0
-      reclaimPolicy: Retain
-      spec:
-        accessModes:
-        - ReadWriteOnce
-        resources:
-          requests:
-            storage: 25Gi
-    - name: default
-      reclaimPolicy: Retain
-      spec:
-        accessModes:
-        - ReadWriteOnce
-        resources:
-          requests:
-            storage: 10Gi
+              storage: 20Gi
+      - name: data-0
+        reclaimPolicy: Retain
+        spec:
+          accessModes:
+            - ReadWriteOnce
+          resources:
+            requests:
+              storage: 25Gi

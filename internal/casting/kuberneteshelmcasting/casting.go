@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/Masterminds/semver/v3"
 	"github.com/signoz/foundry/api/v1alpha1"
 	"github.com/signoz/foundry/api/v1alpha1/installation"
 	rootcasting "github.com/signoz/foundry/internal/casting"
@@ -22,6 +23,12 @@ import (
 
 var _ rootcasting.Casting = (*helmCasting)(nil)
 
+// valuesV100Floor is the first chart release that takes the values.v100 keys.
+const valuesV100Floor = ">=1.0.0"
+
+// valuesPour is the file every chart line's values render to.
+const valuesPour = "values.yaml"
+
 type helmCasting struct {
 	logger  *slog.Logger
 	casting *domain.Template
@@ -30,7 +37,7 @@ type helmCasting struct {
 func New(logger *slog.Logger) *helmCasting {
 	return &helmCasting{
 		logger:  logger,
-		casting: valuesYAMLTemplate,
+		casting: valuesV100YAMLTemplate,
 	}
 }
 
@@ -39,7 +46,15 @@ func (c *helmCasting) Enricher(ctx context.Context, config *installation.Casting
 }
 
 func (c *helmCasting) Forge(ctx context.Context, config installation.Casting, poursPath string) ([]domain.Material, error) {
-	templates := []*domain.Template{valuesYAMLTemplate}
+	// A chart version that is not semver, such as latest, gets the newest values.
+	values := valuesV100YAMLTemplate
+	if version, err := domain.ParseVersion(installation.HelmChartVersion.Resolve(config.Metadata.Annotations)); err == nil {
+		if floor, err := semver.NewConstraint(valuesV100Floor); err == nil && !version.Satisfies(floor) {
+			values = valuesV0151xYAMLTemplate
+		}
+	}
+
+	templates := []*domain.Template{values}
 	if config.Spec.MCP.Spec.IsEnabled() {
 		templates = append(templates, mcpValuesYAMLTemplate)
 	}
@@ -49,6 +64,9 @@ func (c *helmCasting) Forge(ctx context.Context, config installation.Casting, po
 	for _, tmpl := range templates {
 		name := tmpl.Name()
 		path := filepath.Join(rootcasting.DeploymentDir, strings.TrimSuffix(name, filepath.Ext(name)))
+		if tmpl == values {
+			path = filepath.Join(rootcasting.DeploymentDir, valuesPour)
+		}
 
 		material, err := tmpl.Render(config, path)
 		if err != nil {
@@ -65,10 +83,7 @@ func (c *helmCasting) Cast(ctx context.Context, config installation.Casting, pou
 	ns := namespace(config)
 
 	for _, kind := range []v1alpha1.MoldingKind{v1alpha1.MoldingKindSignoz, v1alpha1.MoldingKindMCP} {
-		var (
-			tmpl                             *domain.Template
-			release, chart, version, repoURL string
-		)
+		var pour, release, chart, version, repoURL string
 
 		switch kind {
 		case v1alpha1.MoldingKindSignoz:
@@ -80,7 +95,7 @@ func (c *helmCasting) Cast(ctx context.Context, config installation.Casting, pou
 				return errors.Newf(errors.TypeUnsupported, "installation '%s/%s' cannot turn off the ingester: the helm chart does not allow it, raise an issue at https://github.com/signoz/foundry/issues", config.Spec.Deployment.Mode, config.Spec.Deployment.Flavor)
 			}
 
-			tmpl = valuesYAMLTemplate
+			pour = valuesPour
 			release = config.Metadata.Name
 			chart = installation.HelmChart.Resolve(config.Metadata.Annotations)
 			version = installation.HelmChartVersion.Resolve(config.Metadata.Annotations)
@@ -91,7 +106,7 @@ func (c *helmCasting) Cast(ctx context.Context, config installation.Casting, pou
 				continue
 			}
 
-			tmpl = mcpValuesYAMLTemplate
+			pour = strings.TrimSuffix(mcpValuesYAMLTemplate.Name(), filepath.Ext(mcpValuesYAMLTemplate.Name()))
 			release = config.Metadata.Name + "-" + kind.String() + "-server"
 			chart = installation.HelmMCPChart.Resolve(config.Metadata.Annotations)
 			version = installation.HelmMCPChartVersion.Resolve(config.Metadata.Annotations)
@@ -108,8 +123,7 @@ func (c *helmCasting) Cast(ctx context.Context, config installation.Casting, pou
 			repoURL = ""
 		}
 
-		name := tmpl.Name()
-		valuesFile := filepath.Join(poursPath, rootcasting.DeploymentDir, strings.TrimSuffix(name, filepath.Ext(name)))
+		valuesFile := filepath.Join(poursPath, rootcasting.DeploymentDir, pour)
 
 		if err := c.installOrUpgrade(ctx, release, ns, chart, version, repoURL, valuesFile); err != nil {
 			return err

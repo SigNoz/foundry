@@ -2,13 +2,12 @@ apiVersion: clickhouse.altinity.com/v1
 kind: ClickHouseInstallation
 metadata:
   labels:
-    app.kubernetes.io/component: telemetrystore
+    app.kubernetes.io/component: clickhouse
     app.kubernetes.io/instance: signoz
     app.kubernetes.io/managed-by: kustomize
-    app.kubernetes.io/name: signoz-clickhouse
-    app.kubernetes.io/part-of: signoz
+    app.kubernetes.io/name: clickhouse
     app.kubernetes.io/version: 25.12.5
-  name: signoz-clickhouse
+  name: signoz-telemetrystore-clickhouse
 spec:
   configuration:
     clusters:
@@ -16,6 +15,8 @@ spec:
         replicasCount: 1
         shardsCount: 1
       name: cluster
+      templates:
+        podTemplate: pod-template
     files:
       config.d/crash.yaml: |
         send_crash_reports:
@@ -131,21 +132,28 @@ spec:
       default/show_named_collection_secrets: 1
     zookeeper:
       nodes:
-      - host: keeper-signoz-clickhouse-keeper
+      - host: keeper-signoz-telemetrykeeper
         port: 2181
   defaults:
     templates:
-      podTemplate: default
-      serviceTemplate: default
+      dataVolumeClaimTemplate: data-volumeclaim-template
+      serviceTemplate: service-template
+  reconciling:
+    cleanup:
+      unknownObjects:
+        pvc: Retain
   templates:
     podTemplates:
     - metadata:
+        annotations:
+          signoz.io/path: /metrics
+          signoz.io/port: "9363"
+          signoz.io/scrape: "true"
         labels:
-          app.kubernetes.io/component: telemetrystore
+          app.kubernetes.io/component: clickhouse
           app.kubernetes.io/instance: signoz
-          app.kubernetes.io/name: signoz-clickhouse
-          app.kubernetes.io/version: 25.12.5
-      name: default
+          app.kubernetes.io/name: clickhouse
+      name: pod-template
       spec:
         containers:
         - command:
@@ -182,8 +190,8 @@ spec:
             timeoutSeconds: 1
           resources:
             requests:
-              cpu: 500m
-              memory: 512Mi
+              cpu: 100m
+              memory: 200Mi
           startupProbe:
             failureThreshold: 30
             httpGet:
@@ -199,7 +207,7 @@ spec:
           - mountPath: /etc/clickhouse-server/functions
             name: custom-functions-volume
           - mountPath: /var/lib/clickhouse
-            name: default
+            name: data-volumeclaim-template
           - mountPath: /mnt/data-0
             name: data-0
         initContainers:
@@ -218,9 +226,9 @@ spec:
             chmod +x histogram-quantile
             mv histogram-quantile /var/lib/clickhouse/user_scripts/histogramQuantile
             echo "histogram-quantile installed successfully"
-          image: docker.io/alpine:3.18.2
+          image: clickhouse/clickhouse-server:25.12.5
           imagePullPolicy: IfNotPresent
-          name: histogram
+          name: signoz-telemetrystore-clickhouse-udf-init
           volumeMounts:
           - mountPath: /var/lib/clickhouse/user_scripts
             name: shared-binary-volume
@@ -229,30 +237,41 @@ spec:
           fsGroupChangePolicy: OnRootMismatch
           runAsGroup: 101
           runAsUser: 101
+        serviceAccountName: signoz-telemetrystore-clickhouse
         volumes:
         - emptyDir: {}
           name: shared-binary-volume
         - configMap:
-            name: signoz-clickhouse-custom-functions
+            name: signoz-telemetrystore-clickhouse-custom-functions
           name: custom-functions-volume
     serviceTemplates:
-    - generateName: signoz-clickhouse
+    - generateName: signoz-telemetrystore-clickhouse
       metadata:
         labels:
-          app.kubernetes.io/component: telemetrystore
+          app.kubernetes.io/component: clickhouse
           app.kubernetes.io/instance: signoz
           app.kubernetes.io/managed-by: kustomize
-          app.kubernetes.io/name: signoz-clickhouse
-          app.kubernetes.io/part-of: signoz
-      name: default
+          app.kubernetes.io/name: clickhouse
+          app.kubernetes.io/version: 25.12.5
+      name: service-template
       spec:
         ports:
         - name: http
           port: 8123
+          targetPort: http
         - name: tcp
           port: 9000
+          targetPort: client
         type: ClusterIP
     volumeClaimTemplates:
+    - name: data-volumeclaim-template
+      reclaimPolicy: Retain
+      spec:
+        accessModes:
+        - ReadWriteOnce
+        resources:
+          requests:
+            storage: 20Gi
     - name: data-0
       reclaimPolicy: Retain
       spec:
@@ -261,11 +280,3 @@ spec:
         resources:
           requests:
             storage: 25Gi
-    - name: default
-      reclaimPolicy: Retain
-      spec:
-        accessModes:
-        - ReadWriteOnce
-        resources:
-          requests:
-            storage: 10Gi
