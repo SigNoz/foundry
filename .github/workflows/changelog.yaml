@@ -1,0 +1,23 @@
+name: changelog
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited, labeled, unlabeled]
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  changelog:
+    if: ${{ ! github.event.pull_request.head.repo.fork }}
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: signoz/primus.workflows/.github/workflows/shiplog-check.yaml@main
+    secrets: inherit
+    with:
+      PRIMUS_REF: main

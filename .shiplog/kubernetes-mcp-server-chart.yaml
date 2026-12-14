@@ -1,0 +1,7 @@
+change_type: feature
+component: casting
+note: The kubernetes/helm casting installs the `signoz-mcp-server` chart beside SigNoz when `spec.mcp.spec.enabled` is true.
+subtext: |
+  New annotations pick the chart: `foundry.signoz.io/kubernetes-helm-mcp-chart`, `foundry.signoz.io/kubernetes-helm-mcp-repo-url` and `foundry.signoz.io/kubernetes-helm-mcp-chart-version`.
+  On kubernetes/helm, cast now rejects turning off signoz or the ingester, as forge already does.
+prs: ["#237"]

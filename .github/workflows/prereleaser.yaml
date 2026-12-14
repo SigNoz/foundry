@@ -1,0 +1,27 @@
+name: prereleaser
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version, such as v0.6.0. Leave it empty, and shiplog picks it from the pending entries."
+        required: false
+        type: string
+  push:
+    branches: [main]
+    paths: [".shiplog/**", "CHANGELOG.md"]
+
+permissions: {}
+
+jobs:
+  prereleaser:
+    if: "${{ github.event_name == 'workflow_dispatch' || !startsWith(github.event.head_commit.message, 'chore(release): ') }}"
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: signoz/primus.workflows/.github/workflows/shiplog-prereleaser.yaml@main
+    secrets: inherit
+    with:
+      PRIMUS_REF: main
+      SHIPLOG_VERSION: ${{ inputs.version || '' }}
+      SHIPLOG_REFRESH: ${{ github.event_name == 'push' }}
