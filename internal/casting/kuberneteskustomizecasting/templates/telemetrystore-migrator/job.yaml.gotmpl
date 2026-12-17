@@ -1,23 +1,23 @@
 {{- $name := print $.Metadata.Name "-telemetrystore-migrator" -}}
+{{- $clickhouseName := print $.Metadata.Name "-clickhouse" -}}
 apiVersion: batch/v1
 kind: Job
 metadata:
   name: {{ $name }}
   labels:
-    app.kubernetes.io/name: signoz
+    app.kubernetes.io/name: {{ $name }}
     app.kubernetes.io/instance: {{ $.Metadata.Name }}
-    app.kubernetes.io/component: {{ $name }}
-  annotations:
-    argocd.argoproj.io/sync-options: Force=true,Replace=true
+    app.kubernetes.io/component: schema-migrator
+    app.kubernetes.io/managed-by: kustomize
 spec:
+  backoffLimit: 6
   template:
     metadata:
       labels:
-        app.kubernetes.io/name: signoz
+        app.kubernetes.io/name: {{ $name }}
         app.kubernetes.io/instance: {{ $.Metadata.Name }}
-        app.kubernetes.io/component: {{ $name }}
+        app.kubernetes.io/component: schema-migrator
     spec:
-      restartPolicy: OnFailure
       initContainers:
         - name: ready
           image: {{ $.Spec.Ingester.Spec.Image }}
@@ -30,14 +30,18 @@ spec:
             {{- if and $.Spec.TelemetryStore.Spec.Enabled $.Spec.TelemetryStore.Status.Addresses.TCP (index $.Spec.TelemetryStore.Status.Addresses.TCP 0) }}
             - name: SIGNOZ_OTEL_COLLECTOR_CLICKHOUSE_DSN
               value: {{ index $.Spec.TelemetryStore.Status.Addresses.TCP 0 }}
-            {{- end }}
+            {{ end }} 
             {{- range $key, $val := $.Spec.Ingester.Spec.Env }}
             - name: {{ $key }}
               value: {{ $val | quote }}
             {{- end }}
           args:
-            - migrate
-            - ready
+            - "migrate"
+            - "ready"
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
         - name: bootstrap
           image: {{ $.Spec.Ingester.Spec.Image }}
           imagePullPolicy: IfNotPresent
@@ -49,14 +53,18 @@ spec:
             {{- if and $.Spec.TelemetryStore.Spec.Enabled $.Spec.TelemetryStore.Status.Addresses.TCP (index $.Spec.TelemetryStore.Status.Addresses.TCP 0) }}
             - name: SIGNOZ_OTEL_COLLECTOR_CLICKHOUSE_DSN
               value: {{ index $.Spec.TelemetryStore.Status.Addresses.TCP 0 }}
-            {{- end }}
+            {{ end }} 
             {{- range $key, $val := $.Spec.Ingester.Spec.Env }}
             - name: {{ $key }}
               value: {{ $val | quote }}
             {{- end }}
           args:
-            - migrate
-            - bootstrap
+            - "migrate"
+            - "bootstrap"
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
         - name: sync
           image: {{ $.Spec.Ingester.Spec.Image }}
           imagePullPolicy: IfNotPresent
@@ -68,15 +76,19 @@ spec:
             {{- if and $.Spec.TelemetryStore.Spec.Enabled $.Spec.TelemetryStore.Status.Addresses.TCP (index $.Spec.TelemetryStore.Status.Addresses.TCP 0) }}
             - name: SIGNOZ_OTEL_COLLECTOR_CLICKHOUSE_DSN
               value: {{ index $.Spec.TelemetryStore.Status.Addresses.TCP 0 }}
-            {{- end }}
+            {{ end }} 
             {{- range $key, $val := $.Spec.Ingester.Spec.Env }}
             - name: {{ $key }}
               value: {{ $val | quote }}
             {{- end }}
           args:
-            - migrate
-            - sync
-            - up
+            - "migrate"
+            - "sync"
+            - "up"
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
       containers:
         - name: async
           image: {{ $.Spec.Ingester.Spec.Image }}
@@ -89,12 +101,17 @@ spec:
             {{- if and $.Spec.TelemetryStore.Spec.Enabled $.Spec.TelemetryStore.Status.Addresses.TCP (index $.Spec.TelemetryStore.Status.Addresses.TCP 0) }}
             - name: SIGNOZ_OTEL_COLLECTOR_CLICKHOUSE_DSN
               value: {{ index $.Spec.TelemetryStore.Status.Addresses.TCP 0 }}
-            {{- end }}
+            {{ end }} 
             {{- range $key, $val := $.Spec.Ingester.Spec.Env }}
             - name: {{ $key }}
               value: {{ $val | quote }}
             {{- end }}
           args:
-            - migrate
-            - async
-            - up
+            - "migrate"
+            - "async"
+            - "up"
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+      restartPolicy: OnFailure

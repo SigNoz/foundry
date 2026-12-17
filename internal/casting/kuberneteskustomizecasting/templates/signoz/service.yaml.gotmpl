@@ -1,12 +1,12 @@
+{{- $name := print $.Metadata.Name "-signoz" -}}
 apiVersion: v1
 kind: Service
 metadata:
-  name: {{ $.Metadata.Name }}
+  name: {{ $name }}
   labels:
-    app.kubernetes.io/name: signoz
+    app.kubernetes.io/name: {{ $name }}
     app.kubernetes.io/instance: {{ $.Metadata.Name }}
     app.kubernetes.io/component: signoz
-    app.kubernetes.io/version: {{ $.Spec.Signoz.Spec.Version | quote }}
     app.kubernetes.io/managed-by: kustomize
 spec:
   type: ClusterIP
@@ -15,15 +15,11 @@ spec:
       port: 8080
       protocol: TCP
       targetPort: http
-    - name: http-internal
-      port: 8085
-      protocol: TCP
-      targetPort: http-internal
-    - name: opamp-internal
+    - name: opamp
       port: 4320
       protocol: TCP
-      targetPort: opamp-internal
+      targetPort: opamp
   selector:
-    app.kubernetes.io/name: signoz
+    app.kubernetes.io/name: {{ $name }}
     app.kubernetes.io/instance: {{ $.Metadata.Name }}
     app.kubernetes.io/component: signoz
