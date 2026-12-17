@@ -39,6 +39,7 @@ type helmMoldingEnricher struct {
 
 func newHelmMoldingEnricher(config *installation.Casting) *helmMoldingEnricher {
 	legacy := false
+
 	if version, err := domain.ParseVersion(installation.HelmChartVersion.Resolve(config.Metadata.Annotations)); err == nil {
 		if floor, err := semver.NewConstraint(valuesV100Floor); err == nil {
 			legacy = !version.Satisfies(floor)
@@ -55,12 +56,14 @@ func (e *helmMoldingEnricher) EnrichStatus(ctx context.Context, kind v1alpha1.Mo
 	switch kind {
 	case v1alpha1.MoldingKindTelemetryStore:
 		name := fmt.Sprintf("%s-telemetrystore-%s", config.Metadata.Name, config.Spec.TelemetryStore.Kind)
+
 		if !e.legacy {
 			if config.Spec.TelemetryStore.Spec.IsEnabled() && len(name) > telemetryStoreNameMaxLength {
 				return errors.Newf(errors.TypeInvalidInput, "telemetrystore name %q is longer than %d characters: shorten metadata.name", name, telemetryStoreNameMaxLength)
 			}
 
 			migrator := config.Metadata.Name + "-telemetrystore-migrator"
+
 			if len(migrator) > telemetryStoreMigratorNameMaxLength {
 				return errors.Newf(errors.TypeInvalidInput, "telemetrystore migrator name %q is longer than %d characters: shorten metadata.name", migrator, telemetryStoreMigratorNameMaxLength)
 			}
@@ -111,6 +114,7 @@ func (e *helmMoldingEnricher) EnrichStatus(ctx context.Context, kind v1alpha1.Mo
 			client = append(client, domain.MustNewAddress("tcp", "keeper-"+name, telemetryKeeperClientPort).String())
 			for i := 0; i < replicas; i++ {
 				host := fmt.Sprintf("chk-%s-cluster-0-%d", name, i)
+
 				if i > 0 {
 					client = append(client, domain.MustNewAddress("tcp", host, telemetryKeeperClientPort).String())
 				}

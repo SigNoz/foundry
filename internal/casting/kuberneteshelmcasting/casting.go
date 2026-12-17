@@ -48,6 +48,7 @@ func (c *helmCasting) Enricher(ctx context.Context, config *installation.Casting
 func (c *helmCasting) Forge(ctx context.Context, config installation.Casting, poursPath string) ([]domain.Material, error) {
 	// A chart version that is not semver, such as latest, gets the newest values.
 	values := valuesV100YAMLTemplate
+
 	if version, err := domain.ParseVersion(installation.HelmChartVersion.Resolve(config.Metadata.Annotations)); err == nil {
 		if floor, err := semver.NewConstraint(valuesV100Floor); err == nil && !version.Satisfies(floor) {
 			values = valuesV0151xYAMLTemplate
@@ -64,6 +65,7 @@ func (c *helmCasting) Forge(ctx context.Context, config installation.Casting, po
 	for _, tmpl := range templates {
 		name := tmpl.Name()
 		path := filepath.Join(rootcasting.DeploymentDir, strings.TrimSuffix(name, filepath.Ext(name)))
+
 		if tmpl == values {
 			path = filepath.Join(rootcasting.DeploymentDir, valuesPour)
 		}
