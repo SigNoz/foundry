@@ -14,9 +14,9 @@ For patch reference, see [Patches](../../../concepts/patches.md).
 
 ## Prerequisites
 
-- Kubernetes cluster (1.25+)
+- Kubernetes cluster (1.24+)
 - Helm 3.x
-- SigNoz Helm chart repo (`https://charts.signoz.io`), chart 1.0.0 or later
+- SigNoz Helm chart repo (`https://charts.signoz.io`)
 
 ## Configuration
 
