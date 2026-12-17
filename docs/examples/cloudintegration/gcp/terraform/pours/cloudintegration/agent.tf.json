@@ -36,7 +36,7 @@
             "containers": [
               {
                 "//": "The health server always listens on Cloud Run's PORT (8080). No public invoker binding is needed for the Agent's background reconciliation loop.",
-                "image": "${var.agent_image}",
+                "image": "docker.io/signoz/cloud-integration-agent:${var.agent_version}",
                 "ports": [
                   {
                     "container_port": 8080
