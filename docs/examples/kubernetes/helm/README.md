@@ -12,9 +12,9 @@ Generates a `values.yaml` for the SigNoz Helm chart. Foundry translates the cast
 
 ## Prerequisites
 
-- Kubernetes cluster (1.24+)
+- Kubernetes cluster (1.25+)
 - Helm 3.x
-- SigNoz Helm chart repo (`https://charts.signoz.io`)
+- SigNoz Helm chart repo (`https://charts.signoz.io`), chart 1.0.0 or later
 
 ## Configuration
 
@@ -27,11 +27,15 @@ spec:
   deployment:
     flavor: helm
     mode: kubernetes
-  telemetrykeeper:
-    kind: zookeeper
 ```
 
-`telemetrykeeper.kind: zookeeper` is required. The chart ships ZooKeeper as its only coordination service, and an unstated kind resolves to `clickhousekeeper`, which Foundry refuses rather than deploying ZooKeeper in its place.
+ClickHouse coordinates through ClickHouse Keeper, the default `telemetrykeeper.kind`. Set `telemetrykeeper.kind: zookeeper` to run ZooKeeper instead.
+
+> [!NOTE]
+> Foundry writes values for SigNoz Helm chart 1.0.0 and later. With `foundry.signoz.io/kubernetes-helm-chart-version` set to a chart below 1.0.0, it writes the values that chart takes, and `telemetrykeeper.kind` must be `zookeeper`.
+
+> [!IMPORTANT]
+> A release installed with a chart below 1.0.0 upgrades to 1.0.0 with breaking changes. Read the [upgrade guide](https://signoz.io/docs/operate/migration/upgrade-0-152/) before you `cast` it again.
 
 ## Deploy
 
@@ -88,8 +92,6 @@ spec:
   deployment:
     flavor: helm
     mode: kubernetes
-  telemetrykeeper:
-    kind: zookeeper
   mcp:
     spec:
       enabled: true
@@ -117,8 +119,6 @@ spec:
   deployment:
     flavor: helm
     mode: kubernetes
-  telemetrykeeper:
-    kind: zookeeper
   mcp:
     spec:
       enabled: true

@@ -15,6 +15,7 @@ const (
 	telemetryStorePort        = 9000
 	telemetryKeeperClientPort = 2181
 	telemetryKeeperRaftPort   = 2888
+	clickhouseKeeperRaftPort  = 9444
 	metaStorePort             = 5432
 	signozAPIServerPort       = 8080
 	signozOpampPort           = 4320
@@ -65,21 +66,34 @@ func (e *helmMoldingEnricher) EnrichStatus(ctx context.Context, kind v1alpha1.Mo
 
 	case v1alpha1.MoldingKindTelemetryKeeper:
 		spec := &config.Spec.TelemetryKeeper
-		if spec.Kind != installation.TelemetryKeeperKindZookeeper {
-			return errors.Newf(errors.TypeUnsupported, "installation '%s/%s' does not support telemetrykeeper.kind: %s, the chart ships zookeeper only, set telemetrykeeper.kind: zookeeper or raise an issue at https://github.com/signoz/foundry/issues", deployment.Mode, deployment.Flavor, spec.Kind)
-		}
 
 		replicas := 1
 		if spec.Spec.Cluster.Replicas != nil && *spec.Spec.Cluster.Replicas > 1 {
 			replicas = *spec.Spec.Cluster.Replicas
 		}
 
-		base := fmt.Sprintf("%s-telemetrykeeper-zookeeper", config.Metadata.Name)
-
 		var client, raft []string
-		for i := 0; i < replicas; i++ {
-			client = append(client, domain.MustNewAddress("tcp", fmt.Sprintf("%s-%d", base, i), telemetryKeeperClientPort).String())
-			raft = append(raft, domain.MustNewAddress("tcp", fmt.Sprintf("%s-%d", base, i), telemetryKeeperRaftPort).String())
+
+		if spec.Kind == installation.TelemetryKeeperKindClickhouseKeeper {
+			name := config.Metadata.Name + "-telemetrykeeper"
+
+			client = append(client, domain.MustNewAddress("tcp", "keeper-"+name, telemetryKeeperClientPort).String())
+			for i := 0; i < replicas; i++ {
+				host := fmt.Sprintf("chk-%s-cluster-0-%d", name, i)
+
+				if i > 0 {
+					client = append(client, domain.MustNewAddress("tcp", host, telemetryKeeperClientPort).String())
+				}
+
+				raft = append(raft, domain.MustNewAddress("tcp", host, clickhouseKeeperRaftPort).String())
+			}
+		} else {
+			base := fmt.Sprintf("%s-telemetrykeeper-zookeeper", config.Metadata.Name)
+
+			for i := 0; i < replicas; i++ {
+				client = append(client, domain.MustNewAddress("tcp", fmt.Sprintf("%s-%d", base, i), telemetryKeeperClientPort).String())
+				raft = append(raft, domain.MustNewAddress("tcp", fmt.Sprintf("%s-%d", base, i), telemetryKeeperRaftPort).String())
+			}
 		}
 
 		spec.Status.Addresses.Client = client
