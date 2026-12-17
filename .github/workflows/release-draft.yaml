@@ -1,0 +1,26 @@
+name: release-draft
+
+on:
+  push:
+    branches: [main]
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version of the merged release PR, such as v0.6.0."
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  release-draft:
+    if: "${{ github.event_name != 'push' || startsWith(github.event.head_commit.message, 'chore(release): ') }}"
+    permissions:
+      contents: write
+    uses: signoz/primus.workflows/.github/workflows/shiplog-release-draft.yaml@main
+    secrets: inherit
+    with:
+      PRIMUS_REF: main
+      SHIPLOG_VERSION: ${{ inputs.version || '' }}
