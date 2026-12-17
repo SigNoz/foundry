@@ -186,7 +186,10 @@ resolve_version() {
   else
     local latest_url="https://github.com/${REPO}/releases/latest"
     local resolved
-    resolved="$(fetch_effective_url "${latest_url}")"
+    resolved="$(
+      set -e
+      fetch_effective_url "${latest_url}"
+    )"
     TAG="${resolved##*/tag/}"
     if [[ -z "${TAG}" ]] || [[ "${TAG}" == "${resolved}" ]]; then
       die "Could not resolve latest release tag from ${latest_url}"
