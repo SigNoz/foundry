@@ -43,6 +43,7 @@ func TestForgeValues(t *testing.T) {
 		{"ChartVersionAtFloor_Valid", "1.0.0", installation.TelemetryKeeperKindClickhouseKeeper, true, "keeper.enabled"},
 		{"ChartVersionBelowFloor_Valid", "0.151.0", installation.TelemetryKeeperKindZookeeper, true, "clickhouse.zookeeper.enabled"},
 		{"ChartVersionBelowFloorClickhouseKeeper_Invalid", "0.151.0", installation.TelemetryKeeperKindClickhouseKeeper, false, ""},
+		{"ChartVersionRange_Invalid", "~0.151.0", installation.TelemetryKeeperKindClickhouseKeeper, false, ""},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			config := installation.Default(&installation.Casting{})

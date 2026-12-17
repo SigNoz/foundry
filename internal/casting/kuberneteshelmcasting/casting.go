@@ -46,10 +46,15 @@ func (c *helmCasting) Enricher(ctx context.Context, config *installation.Casting
 }
 
 func (c *helmCasting) Forge(ctx context.Context, config installation.Casting, poursPath string) ([]domain.Material, error) {
-	// A chart version that is not semver, such as latest, gets the newest values.
+	// The latest chart version gets the newest values; any other must parse as a version.
 	values := valuesV100YAMLTemplate
 
-	if version, err := domain.ParseVersion(installation.HelmChartVersion.Resolve(config.Metadata.Annotations)); err == nil {
+	if raw := installation.HelmChartVersion.Resolve(config.Metadata.Annotations); raw != "latest" {
+		version, err := domain.ParseVersion(raw)
+		if err != nil {
+			return nil, err
+		}
+
 		if floor, err := semver.NewConstraint(valuesV100Floor); err == nil && !version.Satisfies(floor) {
 			if config.Spec.TelemetryKeeper.Kind == installation.TelemetryKeeperKindClickhouseKeeper {
 				return nil, errors.Newf(errors.TypeUnsupported, "installation '%s/%s' does not support telemetrykeeper.kind: %s on chart version %q, which ships zookeeper only, set telemetrykeeper.kind: zookeeper or state chart version 1.0.0 or later", config.Spec.Deployment.Mode, config.Spec.Deployment.Flavor, config.Spec.TelemetryKeeper.Kind, version)
