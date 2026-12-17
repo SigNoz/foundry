@@ -351,7 +351,10 @@ gcp_bootstrap_email() {
 
 gcp_create_bootstrap() {
   local email
-  email="$(gcp_bootstrap_email)"
+  email="$(
+    set -e
+    gcp_bootstrap_email
+  )"
 
   local created="false"
   if gcloud iam service-accounts describe "${email}" --project="${GCP_PROJECT}" >/dev/null 2>&1; then
@@ -408,7 +411,10 @@ gcp_create_bootstrap() {
 # $1 and $2 are the API and ingestion secret versions.
 gcp_deploy() {
   local email
-  email="$(gcp_bootstrap_email)"
+  email="$(
+    set -e
+    gcp_bootstrap_email
+  )"
 
   local deployment="projects/${GCP_PROJECT}/locations/${REGION}/deployments/${GCP_BOOTSTRAP}"
 
