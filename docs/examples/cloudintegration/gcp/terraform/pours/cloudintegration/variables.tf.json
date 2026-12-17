@@ -40,13 +40,13 @@
         "error_message": "The ingestion URL must use HTTPS."
       }
     },
-    "agent_image": {
-      "description": "Agent image, pinned to a release tag or digest.",
+    "agent_version": {
+      "description": "Agent version tag (for example, vX.Y.Z).",
       "type": "string",
-      "default": "docker.io/signoz/cloud-integration-agent:v0.0.16",
+      "default": "latest",
       "validation": {
-        "condition": "${trimspace(var.agent_image) != \"\"}",
-        "error_message": "Provide a nonempty Agent image."
+        "condition": "${trimspace(var.agent_version) != \"\"}",
+        "error_message": "Provide a nonempty Agent version."
       }
     },
     "collector_image": {

@@ -3,6 +3,7 @@ package awsecsserverlessterraformcasting
 import (
 	"context"
 	"log/slog"
+	"path"
 	"path/filepath"
 	"strings"
 
@@ -82,7 +83,7 @@ func templateDataFor(config collectionagent.Casting) templateData {
 			Stated: collectionagent.ECSTaskExecutionRoleARN.Resolve(config.Metadata.Annotations),
 			Name:   workload + "-iam-exec",
 		},
-		Parameter: workload + "-ssm-" + strings.ReplaceAll(filepath.Dir(configKey), "/", "-"),
+		Parameter: workload + "-ssm-" + strings.ReplaceAll(path.Dir(configKey), "/", "-"),
 		Policy:    workload + "-iam-exec-ssm-read",
 		Source:    filepath.Base(configKey),
 	}
