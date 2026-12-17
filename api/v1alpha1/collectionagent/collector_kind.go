@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"path/filepath"
+	"path"
 
 	"github.com/signoz/foundry/api/v1alpha1"
 	"github.com/swaggest/jsonschema-go"
@@ -35,7 +35,7 @@ func (kind CollectorKind) String() string {
 // ConfigKey is the collector's key in the config map (TypeConfig.Data) for this
 // kind: collector/<kind>/<kind>.yaml.
 func (kind CollectorKind) ConfigKey() string {
-	return filepath.Join(v1alpha1.MoldingKindCollector.String(), kind.String(), kind.String()+".yaml")
+	return path.Join(v1alpha1.MoldingKindCollector.String(), kind.String(), kind.String()+".yaml")
 }
 
 func CollectorKinds() []CollectorKind {
