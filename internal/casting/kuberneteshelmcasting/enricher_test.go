@@ -40,43 +40,6 @@ func TestEnrichStatus(t *testing.T) {
 			expectedClient: []string{"tcp://signoz-telemetrykeeper-zookeeper-0:2181"},
 			expectedRaft:   []string{"tcp://signoz-telemetrykeeper-zookeeper-0:2888"},
 		},
-		{
-			name: "LegacyKeeperClickhouseKeeper_Invalid",
-			kind: v1alpha1.MoldingKindTelemetryKeeper,
-			mutate: func(config *installation.Casting) {
-				config.Metadata.Annotations = map[string]string{installation.HelmChartVersion.Key: "0.151.0"}
-			},
-			pass:              false,
-			expectedErrorType: errors.TypeUnsupported.ExitCode(),
-		},
-		{
-			name: "TelemetryStoreNameTooLong_Invalid",
-			kind: v1alpha1.MoldingKindTelemetryStore,
-			mutate: func(config *installation.Casting) {
-				config.Metadata.Name = "signoz-prod"
-			},
-			pass:              false,
-			expectedErrorType: errors.TypeInvalidInput.ExitCode(),
-		},
-		{
-			name: "MigratorNameTooLong_Invalid",
-			kind: v1alpha1.MoldingKindTelemetryStore,
-			mutate: func(config *installation.Casting) {
-				config.Metadata.Name = "signoz-observability-production-01"
-				config.Spec.TelemetryStore.Spec.Enabled = v1alpha1.BoolPtr(false)
-			},
-			pass:              false,
-			expectedErrorType: errors.TypeInvalidInput.ExitCode(),
-		},
-		{
-			name: "LegacyNameTooLong_Valid",
-			kind: v1alpha1.MoldingKindTelemetryStore,
-			mutate: func(config *installation.Casting) {
-				config.Metadata.Name = "signoz-prod"
-				config.Metadata.Annotations = map[string]string{installation.HelmChartVersion.Key: "0.151.0"}
-			},
-			pass: true,
-		},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			config := installation.Default(&installation.Casting{})

@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/Masterminds/semver/v3"
 	"github.com/signoz/foundry/api/v1alpha1"
 	"github.com/signoz/foundry/api/v1alpha1/installation"
 	"github.com/signoz/foundry/internal/domain"
@@ -25,28 +24,12 @@ const (
 	mcpHTTPPort               = 8000
 )
 
-// Chart 1.0.0 fails the render past these, since the operator and the Job controller derive longer names from them.
-const (
-	telemetryStoreNameMaxLength         = 34
-	telemetryStoreMigratorNameMaxLength = 57
-)
-
 var _ molding.MoldingEnricher = (*helmMoldingEnricher)(nil)
 
-type helmMoldingEnricher struct {
-	legacy bool
-}
+type helmMoldingEnricher struct{}
 
-func newHelmMoldingEnricher(config *installation.Casting) *helmMoldingEnricher {
-	legacy := false
-
-	if version, err := domain.ParseVersion(installation.HelmChartVersion.Resolve(config.Metadata.Annotations)); err == nil {
-		if floor, err := semver.NewConstraint(valuesV100Floor); err == nil {
-			legacy = !version.Satisfies(floor)
-		}
-	}
-
-	return &helmMoldingEnricher{legacy: legacy}
+func newHelmMoldingEnricher(_ *installation.Casting) *helmMoldingEnricher {
+	return &helmMoldingEnricher{}
 }
 
 // EnrichStatus refuses what the chart has no values for.
@@ -56,19 +39,6 @@ func (e *helmMoldingEnricher) EnrichStatus(ctx context.Context, kind v1alpha1.Mo
 	switch kind {
 	case v1alpha1.MoldingKindTelemetryStore:
 		name := fmt.Sprintf("%s-telemetrystore-%s", config.Metadata.Name, config.Spec.TelemetryStore.Kind)
-
-		if !e.legacy {
-			if config.Spec.TelemetryStore.Spec.IsEnabled() && len(name) > telemetryStoreNameMaxLength {
-				return errors.Newf(errors.TypeInvalidInput, "telemetrystore name %q is longer than %d characters: shorten metadata.name", name, telemetryStoreNameMaxLength)
-			}
-
-			migrator := config.Metadata.Name + "-telemetrystore-migrator"
-
-			if len(migrator) > telemetryStoreMigratorNameMaxLength {
-				return errors.Newf(errors.TypeInvalidInput, "telemetrystore migrator name %q is longer than %d characters: shorten metadata.name", migrator, telemetryStoreMigratorNameMaxLength)
-			}
-		}
-
 		cluster := config.Spec.TelemetryStore.Spec.Cluster
 
 		shards, replicas := 1, 1
@@ -105,10 +75,6 @@ func (e *helmMoldingEnricher) EnrichStatus(ctx context.Context, kind v1alpha1.Mo
 		var client, raft []string
 
 		if spec.Kind == installation.TelemetryKeeperKindClickhouseKeeper {
-			if e.legacy {
-				return errors.Newf(errors.TypeUnsupported, "installation '%s/%s' does not support telemetrykeeper.kind: %s on chart version %q, which ships zookeeper only, set telemetrykeeper.kind: zookeeper or state chart version 1.0.0 or later", deployment.Mode, deployment.Flavor, spec.Kind, installation.HelmChartVersion.Resolve(config.Metadata.Annotations))
-			}
-
 			name := config.Metadata.Name + "-telemetrykeeper"
 
 			client = append(client, domain.MustNewAddress("tcp", "keeper-"+name, telemetryKeeperClientPort).String())

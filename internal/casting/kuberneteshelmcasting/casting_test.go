@@ -15,16 +15,19 @@ func TestForgeValues(t *testing.T) {
 	for _, test := range []struct {
 		name        string
 		version     string
+		keeper      installation.TelemetryKeeperKind
 		pass        bool
 		expectedKey string
 	}{
-		{"ChartVersionLatest_Valid", "latest", true, "keeper.enabled"},
-		{"ChartVersionAtFloor_Valid", "1.0.0", true, "keeper.enabled"},
-		{"ChartVersionBelowFloor_Valid", "0.151.0", true, "clickhouse.zookeeper.enabled"},
+		{"ChartVersionLatest_Valid", "latest", installation.TelemetryKeeperKindClickhouseKeeper, true, "keeper.enabled"},
+		{"ChartVersionAtFloor_Valid", "1.0.0", installation.TelemetryKeeperKindClickhouseKeeper, true, "keeper.enabled"},
+		{"ChartVersionBelowFloor_Valid", "0.151.0", installation.TelemetryKeeperKindZookeeper, true, "clickhouse.zookeeper.enabled"},
+		{"ChartVersionBelowFloorClickhouseKeeper_Invalid", "0.151.0", installation.TelemetryKeeperKindClickhouseKeeper, false, ""},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			config := installation.Default(&installation.Casting{})
 			config.Metadata.Annotations = map[string]string{installation.HelmChartVersion.Key: test.version}
+			config.Spec.TelemetryKeeper.Kind = test.keeper
 
 			materials, err := New(slog.New(slog.DiscardHandler)).Forge(t.Context(), *config, "")
 

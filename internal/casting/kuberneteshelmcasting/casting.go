@@ -51,6 +51,10 @@ func (c *helmCasting) Forge(ctx context.Context, config installation.Casting, po
 
 	if version, err := domain.ParseVersion(installation.HelmChartVersion.Resolve(config.Metadata.Annotations)); err == nil {
 		if floor, err := semver.NewConstraint(valuesV100Floor); err == nil && !version.Satisfies(floor) {
+			if config.Spec.TelemetryKeeper.Kind == installation.TelemetryKeeperKindClickhouseKeeper {
+				return nil, errors.Newf(errors.TypeUnsupported, "installation '%s/%s' does not support telemetrykeeper.kind: %s on chart version %q, which ships zookeeper only, set telemetrykeeper.kind: zookeeper or state chart version 1.0.0 or later", config.Spec.Deployment.Mode, config.Spec.Deployment.Flavor, config.Spec.TelemetryKeeper.Kind, version)
+			}
+
 			values = valuesV0151xYAMLTemplate
 		}
 	}
