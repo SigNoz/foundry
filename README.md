@@ -1,22 +1,25 @@
 <p align="center">
   <a href="https://signoz.io" target="_blank">
-    <img alt="Foundry" src="https://github.com/user-attachments/assets/ef9a33f7-12d7-4c94-8908-0a02b22f0c18" width="100" height="100">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/readme-assets/signoz-hero-dark.png" width="900">
+      <source media="(prefers-color-scheme: light)" srcset="docs/readme-assets/signoz-hero-light.png" width="900">
+      <img alt="SigNoz" src="docs/readme-assets/signoz-hero-light.png" width="900">
+    </picture>
   </a>
 </p>
 
 <h1 align="center" style="border-bottom: none">Foundry</h1>
 
 <p align="center">
-  <a href="https://github.com/SigNoz/foundry/releases"><img alt="GitHub Release" src="https://img.shields.io/github/v/release/SigNoz/foundry?include_prereleases"></a>
-  <a href="https://golang.org"><img alt="Go Version" src="https://img.shields.io/badge/Go-1.25+-blue.svg"></a>
+  <a href="https://github.com/SigNoz/foundry/actions/workflows/ci.yaml"><img alt="CI" src="https://github.com/SigNoz/foundry/actions/workflows/ci.yaml/badge.svg"></a>
+  <a href="https://github.com/SigNoz/foundry/releases"><img alt="GitHub Release" src="https://img.shields.io/github/v/release/SigNoz/foundry?include_prereleases&color=F25733"></a>
   <a href="LICENSE"><img alt="License: AGPL v3" src="https://img.shields.io/badge/License-AGPL%20v3-blue.svg"></a>
+  <a href="https://github.com/SigNoz/foundry/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/SigNoz/foundry?style=flat"></a>
   <a href="https://github.com/SigNoz/foundry/issues"><img alt="GitHub issues" src="https://img.shields.io/github/issues/SigNoz/foundry"></a>
   <a href="https://signoz.io/slack"><img alt="Slack" src="https://img.shields.io/badge/Slack-SigNoz-4A154B?logo=slack"></a>
 </p>
 
 <p align="center"><b>Deploy SigNoz from one YAML file.</b></p>
-
-<p align="center">Foundry turns a single casting file into the deployment files for Docker, Kubernetes, systemd and AWS ECS, and deploys them.</p>
 
 <h3 align="center">
   <a href="https://signoz.io/docs/"><b>SigNoz Documentation</b></a> &bull;
@@ -25,32 +28,59 @@
   <a href="https://signoz.io"><b>Website</b></a>
 </h3>
 
-## Overview
-
-Foundry is a command-line tool, `foundryctl`, that deploys [SigNoz](https://signoz.io) from a YAML file called a casting. The casting names the platform and the components you want. Foundry writes the files that platform runs on, such as a Compose file, Helm values, Kustomize manifests, systemd units or Terraform, and deploys them with the platform's own tools. For Render, Railway and Coolify, it writes the files and prints how to deploy them.
-
-Foundry carries the wiring between the SigNoz components and the settings they need, so the files it writes work together without hand edits. Anything Foundry does not model can still be changed with patches in the same casting.
-
-Foundry deploys SigNoz and its collection agents. To manage dashboards, alert rules and other objects inside a running SigNoz from Kubernetes, use the [SigNoz Operator](https://github.com/SigNoz/signoz-operator); to install SigNoz on Kubernetes with Helm alone, use the [SigNoz Helm charts](https://github.com/SigNoz/charts).
-
 <p align="center">
-  <img
-    src="docs/assets/cli.gif"
-    alt="Foundry CLI demo"
-    width="900"
-    loading="lazy"
-    style="border-radius: 8px; border: 1px solid #30363d;"
-  />
+  <img alt="foundryctl deploying SigNoz and a collection agent" src="docs/readme-assets/foundry-demo.webp" width="900">
 </p>
 
-## Features
+## Overview
 
-- **One file per deployment**: a casting describes the whole stack, and Foundry writes the platform's own files from it: a Compose file, Helm values, Kustomize manifests, systemd units or Terraform. Read them, commit them, or hand them to your own pipeline.
-- **Many platforms**: Docker Compose and Swarm, Kubernetes with Helm or Kustomize, systemd on bare metal, AWS ECS, Render, Railway and Coolify.
-- **Collection agents**: a `CollectionAgent` casting configures OpenTelemetry Collectors that send telemetry from hosts, containers and clusters to SigNoz, self-hosted or [SigNoz Cloud](https://signoz.io/teams/).
-- **Infrastructure**: an `Infrastructure` casting provisions the network, machines and disks SigNoz runs on.
-- **Patches**: change any generated file with [JSON Patch](https://datatracker.ietf.org/doc/html/rfc6902) operations in the casting. Foundry applies them on every forge, so your changes survive regeneration.
-- **Tool checks**: before deploying, Foundry checks that the tools the deployment needs, such as Docker, Helm, kubectl or Terraform, are installed, and names any that are missing.
+`foundryctl` deploys [SigNoz](https://signoz.io) from a YAML file called a casting. It writes the platform's own files (a Compose file, Helm values, Kustomize manifests, systemd units or Terraform) and deploys them with the platform's own tools.
+
+To change a setting Foundry does not expose, add a [patch](docs/concepts/patches.md) to the casting.
+
+For dashboards and alerts managed from Kubernetes, see the [SigNoz Operator](https://github.com/SigNoz/signoz-operator). For a plain Helm install, see the [SigNoz Helm charts](https://github.com/SigNoz/charts).
+
+## What you can deploy
+
+Each document in a casting has a `kind`. `spec.deployment` picks where it runs.
+
+### SigNoz
+
+An `Installation` runs ClickHouse, ClickHouse Keeper (or ZooKeeper), PostgreSQL (or SQLite), SigNoz and the SigNoz OTel Collector, with the SigNoz MCP server as an option.
+
+| Platform | Runs SigNoz with | |
+|---|---|---|
+| Docker | Docker Compose on a single host | [Get&nbsp;started](docs/examples/docker/compose/README.md) |
+| Docker | Docker Swarm | [Get&nbsp;started](docs/examples/docker/swarm/README.md) |
+| Kubernetes | Helm, with the [SigNoz chart](https://github.com/SigNoz/charts) | [Get&nbsp;started](docs/examples/kubernetes/helm/README.md) |
+| Kubernetes | Kustomize | [Get&nbsp;started](docs/examples/kubernetes/kustomize/README.md) |
+| Linux | systemd units, no containers | [Get&nbsp;started](docs/examples/systemd/binary/README.md) |
+| AWS | Amazon ECS on EC2, with Terraform | [Get&nbsp;started](docs/examples/ecs/ec2/terraform/README.md) |
+| Render | A Render Blueprint | [Get&nbsp;started](docs/examples/render/blueprint/README.md) |
+| Railway | A Railway template | [Get&nbsp;started](docs/examples/railway/template/README.md) |
+| Coolify | A Coolify stack | [Get&nbsp;started](docs/examples/coolify/stack/README.md) |
+
+### Collection agents
+
+A `CollectionAgent` runs OpenTelemetry Collectors that send host, container and cluster telemetry to SigNoz, self-hosted or [SigNoz Cloud](https://signoz.io/teams/).
+
+| Platform | Runs the agent as | |
+|---|---|---|
+| Docker | A Compose or Swarm service on each host | [Compose](docs/examples/collectionagent/docker/compose/README.md), [Swarm](docs/examples/collectionagent/docker/swarm/README.md) |
+| Kubernetes | A DaemonSet and a Deployment, with Helm or Kustomize, or through the OpenTelemetry Operator | [Helm](docs/examples/collectionagent/kubernetes/helm/README.md), [Kustomize](docs/examples/collectionagent/kubernetes/kustomize/README.md), [Operator](docs/examples/collectionagent/kubernetes/helm-opentelemetry-operator/README.md) |
+| Amazon EKS | The same, plus sidecars on Fargate | [Helm](docs/examples/collectionagent/aws/kubernetes/helm/README.md), [Fargate](docs/examples/collectionagent/aws/kubernetes-serverless/kustomize/README.md) |
+| Google GKE | The same, including Autopilot | [Helm](docs/examples/collectionagent/gcp/kubernetes/helm/README.md), [Autopilot](docs/examples/collectionagent/gcp/kubernetes-auto/helm/README.md) |
+| Azure AKS | The same | [Helm](docs/examples/collectionagent/azure/kubernetes/helm/README.md), [Kustomize](docs/examples/collectionagent/azure/kubernetes/kustomize/README.md) |
+| Amazon ECS | A daemon on EC2, or a sidecar on Fargate, with Terraform | [EC2](docs/examples/collectionagent/aws/ecs/terraform/README.md), [Fargate](docs/examples/collectionagent/aws/ecs-serverless/terraform/README.md) |
+| Linux | A systemd unit | [Get&nbsp;started](docs/examples/collectionagent/systemd/binary/README.md) |
+
+### Infrastructure
+
+An `Infrastructure` provisions the network, machines and disks SigNoz runs on.
+
+| Platform | Provisions | |
+|---|---|---|
+| AWS | An Amazon ECS cluster on EC2, with Terraform | [Get&nbsp;started](docs/examples/infrastructure/aws/ecs/terraform/README.md) |
 
 ## Getting Started
 
@@ -58,19 +88,14 @@ Foundry deploys SigNoz and its collection agents. To manage dashboards, alert ru
 
 ```bash
 curl -fsSL https://signoz.io/foundry.sh | bash
-```
-
-The script downloads the release for your OS and architecture, verifies its checksum and installs `foundryctl`. [Getting Started](docs/getting-started.md) covers manual installs, Windows, and adding the binary to your `PATH`.
-
-Verify the install:
-
-```bash
 foundryctl version
 ```
 
-### Write a casting
+For manual installs and Windows, see [Getting Started](docs/getting-started.md).
 
-Create a file called `casting.yaml`:
+### Deploy SigNoz
+
+Create `casting.yaml`:
 
 ```yaml
 apiVersion: v1alpha1
@@ -83,43 +108,41 @@ spec:
     flavor: compose
 ```
 
-This casting deploys SigNoz with Docker Compose and the default settings. To deploy somewhere else, start from the casting of that platform in the [examples](docs/examples/).
-
-### Deploy
+Cast it:
 
 ```bash
 foundryctl cast -f casting.yaml
 ```
 
-`cast` checks the tools, writes the deployment files to `pours/` and deploys them. To write the files without deploying, run `foundryctl forge -f casting.yaml` instead.
+`cast` writes the files to `pours/` and starts SigNoz. Open [http://localhost:8080](http://localhost:8080) and create your account.
 
-The example for your platform in [`docs/examples/`](docs/examples/) shows what it deploys and how to verify it.
+### Send telemetry with a collection agent
 
-## Castings
+On each host to observe, create `agent.yaml` with your SigNoz address:
 
-A casting file holds one or more documents. The `kind` of each document says what it deploys:
+```yaml
+apiVersion: v1alpha1
+kind: CollectionAgent
+metadata:
+  name: signoz
+spec:
+  deployment:
+    mode: docker
+    flavor: compose
+  collector:
+    kind: agent
+    spec:
+      env:
+        SIGNOZ_INGESTION_ENDPOINT: http://<signoz-host>:4318
+```
 
-| Kind | What it deploys | Examples |
-|---|---|---|
-| `Installation` | SigNoz: ClickHouse, ClickHouse Keeper or ZooKeeper, PostgreSQL or SQLite, SigNoz and the SigNoz OTel Collector, with the SigNoz MCP server as an option. | [Platforms](#platforms) |
-| `CollectionAgent` | OpenTelemetry Collectors that send telemetry to SigNoz, on Docker, Kubernetes (including EKS, GKE and AKS), AWS ECS and systemd. | [`docs/examples/collectionagent`](docs/examples/collectionagent/) |
-| `Infrastructure` | The network, machines and disks SigNoz runs on. | [`docs/examples/infrastructure`](docs/examples/infrastructure/) |
+Cast it:
 
-### Platforms
+```bash
+foundryctl cast -f agent.yaml
+```
 
-The `platform`, `mode` and `flavor` fields under `spec.deployment` pick where an `Installation` runs:
-
-| Platform | Mode | Flavor | Example |
-| --- | --- | --- | --- |
-| - | docker | compose | [docker/compose](docs/examples/docker/compose/) |
-| - | docker | swarm | [docker/swarm](docs/examples/docker/swarm/) |
-| - | kubernetes | helm | [kubernetes/helm](docs/examples/kubernetes/helm/) |
-| - | kubernetes | kustomize | [kubernetes/kustomize](docs/examples/kubernetes/kustomize/) |
-| - | systemd | binary | [systemd/binary](docs/examples/systemd/binary/) |
-| ecs | ec2 | terraform | [ecs/ec2/terraform](docs/examples/ecs/ec2/terraform/) |
-| coolify | - | stack | [coolify/stack](docs/examples/coolify/stack/) |
-| railway | - | template | [railway/template](docs/examples/railway/template/) |
-| render | - | blueprint | [render/blueprint](docs/examples/render/blueprint/) |
+The agent collects host metrics and container logs, and receives OTLP from your apps on `localhost:4317` and `localhost:4318`. For SigNoz Cloud, see the [Docker agent guide](docs/examples/collectionagent/docker/compose/README.md).
 
 ## How it works
 
@@ -134,35 +157,32 @@ The `platform`, `mode` and `flavor` fields under `spec.deployment` pick where an
 | **Casting** | The YAML file you write. [Learn more](docs/concepts/casting.md) |
 | **Moldings** | The SigNoz components Foundry configures. [Learn more](docs/concepts/moldings.md) |
 | **Pours** | The files Foundry writes to `pours/`, laid out the way the platform expects. |
-| **Patches** | JSON Patch operations in the casting that change the pours after they are generated. [Learn more](docs/concepts/patches.md) |
+| **Patches** | [JSON Patch](https://datatracker.ietf.org/doc/html/rfc6902) operations that change single-document YAML, JSON and INI files in the pours on every forge. [Learn more](docs/concepts/patches.md) |
 
-The [CLI reference](docs/reference/cli.md) lists every command and flag, and the [casting file reference](docs/reference/casting-file.md) every field.
+See the [CLI reference](docs/reference/cli.md) and the [casting file reference](docs/reference/casting-file.md).
 
 ## Documentation
 
-- [Getting Started](docs/getting-started.md) - install `foundryctl` and deploy your first SigNoz
-- [Concepts](docs/concepts/) - castings, moldings, patches, annotations, infrastructure and the MCP server
-- [Examples](docs/examples/) - a casting and its generated files for every supported platform
-- [Reference](docs/reference/) - the CLI and the casting file
-- [Usage data](docs/ledger.md) - what `foundryctl` reports and how to turn it off
-- [SigNoz documentation](https://signoz.io/docs/) - everything about SigNoz itself
+- [Getting Started](docs/getting-started.md)
+- [Concepts](docs/concepts/)
+- [Examples](docs/examples/)
+- [Reference](docs/reference/)
+- [Usage data](docs/ledger.md)
 
 ## Development
-
-Build and test from the repository root:
 
 ```bash
 go build ./cmd/foundryctl
 go test ./...
 ```
 
-The examples, the JSON schemas and this README are generated, and CI fails when the committed copies drift. Regenerate them with:
+The examples, the JSON schemas and this README are generated. Edit `README.md.gotmpl` rather than `README.md`, then run:
 
 ```bash
 make docs
 ```
 
-This README is rendered from `README.md.gotmpl`; edit the template, then run `make docs`.
+CI fails when the committed files differ from the generated ones.
 
 ## Contributing
 
