@@ -29,54 +29,63 @@
 </h3>
 
 <p align="center">
-  <img alt="foundryctl deploying SigNoz and a Collection Agent" src="docs/readme-assets/foundry-demo.webp" width="900">
+  <img alt="foundryctl casting an Installation and a CollectionAgent" src="docs/readme-assets/foundry-demo.webp" width="900">
 </p>
 
 ## Overview
 
-`foundryctl` deploys what a YAML file called a casting describes: [SigNoz](https://signoz.io), the Collection Agents that send it telemetry, and the infrastructure it runs on. It writes the platform's own files (a Compose file, Helm values, Kustomize manifests, systemd units or Terraform) and deploys them with the platform's own tools.
+`foundryctl` deploys what each document in a YAML file called a casting describes: an `Installation` installs [SigNoz](https://signoz.io), a `CollectionAgent` collects telemetry for SigNoz, and an `Infrastructure` provisions the infrastructure SigNoz runs on. Foundry writes the platform's own files (a Compose file, Helm values, Kustomize manifests, systemd units or Terraform) and deploys them with the platform's own tools.
 
-## What you can deploy
+## Kinds
 
-Each document in a casting has a `kind`. `spec.deployment` picks where it runs.
+Each document in a casting has a `kind`. Its `spec.deployment` sets where the document is deployed, with the `platform`, `mode` and `flavor` fields. In the tables below, `-` means the field is left out.
 
-### SigNoz
+### Installation
 
-An `Installation` runs ClickHouse, ClickHouse Keeper (or ZooKeeper), PostgreSQL (or SQLite), SigNoz and the SigNoz OTel Collector, with the SigNoz MCP server as an option.
+An `Installation` deploys SigNoz and the components under its `spec`: `telemetrystore` (ClickHouse), `telemetrykeeper` (ClickHouse Keeper or ZooKeeper), `metastore` (PostgreSQL or SQLite), `signoz`, `ingester` (SigNoz OTel Collector) and, optionally, `mcp` (SigNoz MCP server).
 
-| Platform | Runs SigNoz with | |
-|---|---|---|
-| Docker | Docker Compose on a single host | [Get&nbsp;started](docs/examples/docker/compose/README.md) |
-| Docker | Docker Swarm | [Get&nbsp;started](docs/examples/docker/swarm/README.md) |
-| Kubernetes | Helm, with the [SigNoz chart](https://github.com/SigNoz/charts) | [Get&nbsp;started](docs/examples/kubernetes/helm/README.md) |
-| Kubernetes | Kustomize | [Get&nbsp;started](docs/examples/kubernetes/kustomize/README.md) |
-| Linux | systemd units, no containers | [Get&nbsp;started](docs/examples/systemd/binary/README.md) |
-| AWS | Amazon ECS on EC2, with Terraform | [Get&nbsp;started](docs/examples/ecs/ec2/terraform/README.md) |
-| Render | A Render Blueprint | [Get&nbsp;started](docs/examples/render/blueprint/README.md) |
-| Railway | A Railway template | [Get&nbsp;started](docs/examples/railway/template/README.md) |
-| Coolify | A Coolify stack | [Get&nbsp;started](docs/examples/coolify/stack/README.md) |
+| Platform | Mode | Flavor | Example |
+|---|---|---|---|
+| - | `docker` | `compose` | [docker/compose](docs/examples/docker/compose/README.md) |
+| - | `docker` | `swarm` | [docker/swarm](docs/examples/docker/swarm/README.md) |
+| - | `kubernetes` | `helm` | [kubernetes/helm](docs/examples/kubernetes/helm/README.md) |
+| - | `kubernetes` | `kustomize` | [kubernetes/kustomize](docs/examples/kubernetes/kustomize/README.md) |
+| - | `systemd` | `binary` | [systemd/binary](docs/examples/systemd/binary/README.md) |
+| `ecs` | `ec2` | `terraform` | [ecs/ec2/terraform](docs/examples/ecs/ec2/terraform/README.md) |
+| `coolify` | - | `stack` | [coolify/stack](docs/examples/coolify/stack/README.md) |
+| `railway` | - | `template` | [railway/template](docs/examples/railway/template/README.md) |
+| `render` | - | `blueprint` | [render/blueprint](docs/examples/render/blueprint/README.md) |
 
-### Collection Agents
+### CollectionAgent
 
-A `CollectionAgent` runs OpenTelemetry Collectors that send host, container and cluster telemetry to SigNoz, self-hosted or [SigNoz Cloud](https://signoz.io/teams/).
+A `CollectionAgent` deploys OpenTelemetry Collectors that collect host, container and cluster telemetry for SigNoz, self-hosted or [SigNoz Cloud](https://signoz.io/teams/).
 
-| Platform | Runs the agent as | |
-|---|---|---|
-| Docker | A Compose or Swarm service on each host | [Compose](docs/examples/collectionagent/docker/compose/README.md), [Swarm](docs/examples/collectionagent/docker/swarm/README.md) |
-| Kubernetes | A DaemonSet and a Deployment, with Helm or Kustomize, or through the OpenTelemetry Operator | [Helm](docs/examples/collectionagent/kubernetes/helm/README.md), [Kustomize](docs/examples/collectionagent/kubernetes/kustomize/README.md), [Operator](docs/examples/collectionagent/kubernetes/helm-opentelemetry-operator/README.md) |
-| Amazon EKS | The same, plus sidecars on Fargate | [Helm](docs/examples/collectionagent/aws/kubernetes/helm/README.md), [Fargate](docs/examples/collectionagent/aws/kubernetes-serverless/kustomize/README.md) |
-| Google GKE | The same, including Autopilot | [Helm](docs/examples/collectionagent/gcp/kubernetes/helm/README.md), [Autopilot](docs/examples/collectionagent/gcp/kubernetes-auto/helm/README.md) |
-| Azure AKS | The same | [Helm](docs/examples/collectionagent/azure/kubernetes/helm/README.md), [Kustomize](docs/examples/collectionagent/azure/kubernetes/kustomize/README.md) |
-| Amazon ECS | A daemon on EC2, or a sidecar on Fargate, with Terraform | [EC2](docs/examples/collectionagent/aws/ecs/terraform/README.md), [Fargate](docs/examples/collectionagent/aws/ecs-serverless/terraform/README.md) |
-| Linux | A systemd unit | [Get&nbsp;started](docs/examples/collectionagent/systemd/binary/README.md) |
+| Platform | Mode | Flavor | Example |
+|---|---|---|---|
+| - | `docker` | `compose` | [collectionagent/docker/compose](docs/examples/collectionagent/docker/compose/README.md) |
+| - | `docker` | `swarm` | [collectionagent/docker/swarm](docs/examples/collectionagent/docker/swarm/README.md) |
+| - | `kubernetes` | `helm` | [collectionagent/kubernetes/helm](docs/examples/collectionagent/kubernetes/helm/README.md), [collectionagent/kubernetes/helm-opentelemetry-operator](docs/examples/collectionagent/kubernetes/helm-opentelemetry-operator/README.md) |
+| - | `kubernetes` | `kustomize` | [collectionagent/kubernetes/kustomize](docs/examples/collectionagent/kubernetes/kustomize/README.md), [collectionagent/kubernetes/kustomize-opentelemetry-operator](docs/examples/collectionagent/kubernetes/kustomize-opentelemetry-operator/README.md) |
+| - | `systemd` | `binary` | [collectionagent/systemd/binary](docs/examples/collectionagent/systemd/binary/README.md) |
+| `aws` | `kubernetes` | `helm` | [collectionagent/aws/kubernetes/helm](docs/examples/collectionagent/aws/kubernetes/helm/README.md) |
+| `aws` | `kubernetes` | `kustomize` | [collectionagent/aws/kubernetes/kustomize](docs/examples/collectionagent/aws/kubernetes/kustomize/README.md) |
+| `aws` | `kubernetes-serverless` | `kustomize` | [collectionagent/aws/kubernetes-serverless/kustomize](docs/examples/collectionagent/aws/kubernetes-serverless/kustomize/README.md) |
+| `aws` | `ecs` | `terraform` | [collectionagent/aws/ecs/terraform](docs/examples/collectionagent/aws/ecs/terraform/README.md) |
+| `aws` | `ecs-serverless` | `terraform` | [collectionagent/aws/ecs-serverless/terraform](docs/examples/collectionagent/aws/ecs-serverless/terraform/README.md) |
+| `gcp` | `kubernetes` | `helm` | [collectionagent/gcp/kubernetes/helm](docs/examples/collectionagent/gcp/kubernetes/helm/README.md) |
+| `gcp` | `kubernetes` | `kustomize` | [collectionagent/gcp/kubernetes/kustomize](docs/examples/collectionagent/gcp/kubernetes/kustomize/README.md) |
+| `gcp` | `kubernetes-auto` | `helm` | [collectionagent/gcp/kubernetes-auto/helm](docs/examples/collectionagent/gcp/kubernetes-auto/helm/README.md) |
+| `gcp` | `kubernetes-auto` | `kustomize` | [collectionagent/gcp/kubernetes-auto/kustomize](docs/examples/collectionagent/gcp/kubernetes-auto/kustomize/README.md) |
+| `azure` | `kubernetes` | `helm` | [collectionagent/azure/kubernetes/helm](docs/examples/collectionagent/azure/kubernetes/helm/README.md) |
+| `azure` | `kubernetes` | `kustomize` | [collectionagent/azure/kubernetes/kustomize](docs/examples/collectionagent/azure/kubernetes/kustomize/README.md) |
 
 ### Infrastructure
 
 An `Infrastructure` provisions the network, machines and disks SigNoz runs on.
 
-| Platform | Provisions | |
-|---|---|---|
-| AWS | An Amazon ECS cluster on EC2, with Terraform | [Get&nbsp;started](docs/examples/infrastructure/aws/ecs/terraform/README.md) |
+| Platform | Mode | Flavor | Example |
+|---|---|---|---|
+| `aws` | `ecs` | `terraform` | [infrastructure/aws/ecs/terraform](docs/examples/infrastructure/aws/ecs/terraform/README.md) |
 
 ## Getting Started
 
@@ -89,9 +98,9 @@ foundryctl version
 
 For manual installs and Windows, see [Getting Started](docs/getting-started.md).
 
-### Deploy SigNoz
+### Install SigNoz
 
-Create `casting.yaml`:
+In a new directory, create `casting.yaml`:
 
 ```yaml
 apiVersion: v1alpha1
@@ -104,23 +113,23 @@ spec:
     flavor: compose
 ```
 
-Cast it:
+Run `foundryctl cast` in the same directory. It reads `casting.yaml` by default:
 
 ```bash
-foundryctl cast -f casting.yaml
+foundryctl cast
 ```
 
-`cast` writes the files to `pours/` and starts SigNoz. Open [http://localhost:8080](http://localhost:8080) and create your account.
+`cast` writes the deployment files to `pours/` and starts SigNoz. Open [http://localhost:8080](http://localhost:8080) and create your account.
 
-### Send telemetry with a Collection Agent
+### Collect telemetry
 
-On each host to observe, create `agent.yaml` with your SigNoz address:
+On each host you want to observe, in a new directory, create `casting.yaml`. Replace `<signoz-host>` with the address of the host running SigNoz:
 
 ```yaml
 apiVersion: v1alpha1
 kind: CollectionAgent
 metadata:
-  name: signoz
+  name: signoz-collectionagent
 spec:
   deployment:
     mode: docker
@@ -132,26 +141,26 @@ spec:
         SIGNOZ_INGESTION_ENDPOINT: http://<signoz-host>:4318
 ```
 
-Cast it:
+Run `foundryctl cast` in the same directory:
 
 ```bash
-foundryctl cast -f agent.yaml
+foundryctl cast
 ```
 
-The agent collects host metrics and container logs, and receives OTLP from your apps on `localhost:4317` and `localhost:4318`. For SigNoz Cloud, see the [Docker agent guide](docs/examples/collectionagent/docker/compose/README.md).
+The collector collects the host's metrics and its containers' logs. It also receives OTLP from applications on the same host, on `localhost:4317` (gRPC) and `localhost:4318` (HTTP). To send to SigNoz Cloud instead, see [collectionagent/docker/compose](docs/examples/collectionagent/docker/compose/README.md).
 
 ## How it works
 
 | Command | What it does |
 |---|---|
-| `foundryctl gauge` | Checks that the tools the casting needs are installed. |
+| `foundryctl gauge` | Checks that each tool the casting needs, such as Docker, Helm or Terraform, is installed and runs. |
 | `foundryctl forge` | Writes the deployment files to `pours/`, and the casting with every default filled in to `casting.yaml.lock`. |
 | `foundryctl cast` | Runs `gauge` and `forge`, then deploys the files in `pours/`. |
 
 | Term | What it means |
 |---|---|
-| **Casting** | The YAML file you write. [Learn more](docs/concepts/casting.md) |
-| **Moldings** | The SigNoz components Foundry configures. [Learn more](docs/concepts/moldings.md) |
+| **Casting** | The YAML file you write. It holds one or more documents, each with a `kind`. [Learn more](docs/concepts/casting.md) |
+| **Moldings** | The components Foundry configures from a document's `spec`, such as `telemetrystore`, `ingester` and `collector`. [Learn more](docs/concepts/moldings.md) |
 | **Pours** | The files Foundry writes to `pours/`, laid out the way the platform expects. |
 | **Patches** | [JSON Patch](https://datatracker.ietf.org/doc/html/rfc6902) operations that change single-document YAML, JSON and INI files in the pours on every forge. [Learn more](docs/concepts/patches.md) |
 
