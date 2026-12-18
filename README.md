@@ -19,7 +19,7 @@
   <a href="https://signoz.io/slack"><img alt="Slack" src="https://img.shields.io/badge/Slack-SigNoz-4A154B?logo=slack"></a>
 </p>
 
-<p align="center"><b>Deploy SigNoz from one YAML file.</b></p>
+<p align="center"><b>Install SigNoz, collect telemetry for it and provision the infrastructure it runs on.</b></p>
 
 <h3 align="center">
   <a href="https://signoz.io/docs/"><b>SigNoz Documentation</b></a> &bull;
@@ -29,16 +29,12 @@
 </h3>
 
 <p align="center">
-  <img alt="foundryctl deploying SigNoz and a collection agent" src="docs/readme-assets/foundry-demo.webp" width="900">
+  <img alt="foundryctl deploying SigNoz and a Collection Agent" src="docs/readme-assets/foundry-demo.webp" width="900">
 </p>
 
 ## Overview
 
-`foundryctl` deploys [SigNoz](https://signoz.io) from a YAML file called a casting. It writes the platform's own files (a Compose file, Helm values, Kustomize manifests, systemd units or Terraform) and deploys them with the platform's own tools.
-
-To change a setting Foundry does not expose, add a [patch](docs/concepts/patches.md) to the casting.
-
-For dashboards and alerts managed from Kubernetes, see the [SigNoz Operator](https://github.com/SigNoz/signoz-operator). For a plain Helm install, see the [SigNoz Helm charts](https://github.com/SigNoz/charts).
+`foundryctl` deploys what a YAML file called a casting describes: [SigNoz](https://signoz.io), the Collection Agents that send it telemetry, and the infrastructure it runs on. It writes the platform's own files (a Compose file, Helm values, Kustomize manifests, systemd units or Terraform) and deploys them with the platform's own tools.
 
 ## What you can deploy
 
@@ -60,7 +56,7 @@ An `Installation` runs ClickHouse, ClickHouse Keeper (or ZooKeeper), PostgreSQL 
 | Railway | A Railway template | [Get&nbsp;started](docs/examples/railway/template/README.md) |
 | Coolify | A Coolify stack | [Get&nbsp;started](docs/examples/coolify/stack/README.md) |
 
-### Collection agents
+### Collection Agents
 
 A `CollectionAgent` runs OpenTelemetry Collectors that send host, container and cluster telemetry to SigNoz, self-hosted or [SigNoz Cloud](https://signoz.io/teams/).
 
@@ -116,7 +112,7 @@ foundryctl cast -f casting.yaml
 
 `cast` writes the files to `pours/` and starts SigNoz. Open [http://localhost:8080](http://localhost:8080) and create your account.
 
-### Send telemetry with a collection agent
+### Send telemetry with a Collection Agent
 
 On each host to observe, create `agent.yaml` with your SigNoz address:
 
@@ -167,7 +163,6 @@ See the [CLI reference](docs/reference/cli.md) and the [casting file reference](
 - [Concepts](docs/concepts/)
 - [Examples](docs/examples/)
 - [Reference](docs/reference/)
-- [Usage data](docs/ledger.md)
 
 ## Development
 
