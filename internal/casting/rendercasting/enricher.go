@@ -35,10 +35,12 @@ func (enricher *renderMoldingEnricher) EnrichStatus(ctx context.Context, kind v1
 			return errors.Wrapf(err, errors.TypeInternal, "failed to get telemetrystore service names")
 		}
 
+		prefix := config.Metadata.Name + "-telemetrystore-"
+
 		var addrs []string
 		var storeServiceNames []string
 		for _, serviceName := range serviceNames {
-			if strings.Contains(serviceName, "telemetrystore") && !strings.Contains(serviceName, "migrator") {
+			if strings.HasPrefix(serviceName, prefix) && !strings.HasSuffix(serviceName, "-migrator") {
 				addrs = append(addrs, domain.MustNewAddress("tcp", serviceName, 9000).String())
 				storeServiceNames = append(storeServiceNames, serviceName)
 			}
@@ -52,16 +54,17 @@ func (enricher *renderMoldingEnricher) EnrichStatus(ctx context.Context, kind v1
 		config.Spec.TelemetryStore.Status.Extras["service_names"] = strings.Join(storeServiceNames, ",")
 
 	case v1alpha1.MoldingKindSignoz:
-		// Get telemetrystore service names
 		serviceNames, err := enricher.material.GetStringSlice("services.#.name")
 		if err != nil {
-			return errors.Wrapf(err, errors.TypeInternal, "failed to get telemetrystore service names")
+			return errors.Wrapf(err, errors.TypeInternal, "failed to get signoz service names")
 		}
+
+		prefix := config.Metadata.Name + "-signoz-"
 
 		var apiServerAddr []string
 		var opampAddr []string
 		for _, serviceName := range serviceNames {
-			if strings.Contains(serviceName, "-signoz") {
+			if strings.HasPrefix(serviceName, prefix) {
 				apiServerAddr = append(apiServerAddr, domain.MustNewAddress("tcp", serviceName, 8080).String())
 				opampAddr = append(opampAddr, domain.MustNewAddress("ws", serviceName, 4320).String())
 			}
@@ -81,11 +84,13 @@ func (enricher *renderMoldingEnricher) EnrichStatus(ctx context.Context, kind v1
 			clientPort, raftPort = 2181, 2888
 		}
 
+		prefix := config.Metadata.Name + "-telemetrykeeper-"
+
 		var addrsClient []string
 		var addrsRaft []string
 		var keeperServiceNames []string
 		for _, serviceName := range serviceNames {
-			if strings.Contains(serviceName, "telemetrykeeper") {
+			if strings.HasPrefix(serviceName, prefix) {
 				addrsClient = append(addrsClient, domain.MustNewAddress("tcp", serviceName, clientPort).String())
 				addrsRaft = append(addrsRaft, domain.MustNewAddress("tcp", serviceName, raftPort).String())
 				keeperServiceNames = append(keeperServiceNames, serviceName)
@@ -107,9 +112,11 @@ func (enricher *renderMoldingEnricher) EnrichStatus(ctx context.Context, kind v1
 			return errors.Wrapf(err, errors.TypeInternal, "failed to get ingester service names")
 		}
 
+		prefix := config.Metadata.Name + "-ingester-"
+
 		var addrs []string
 		for _, serviceName := range serviceNames {
-			if strings.Contains(serviceName, "ingester") {
+			if strings.HasPrefix(serviceName, prefix) {
 				addrs = append(addrs, domain.MustNewAddress("tcp", serviceName, 4318).String())
 			}
 		}
@@ -123,9 +130,11 @@ func (enricher *renderMoldingEnricher) EnrichStatus(ctx context.Context, kind v1
 			return errors.Wrapf(err, errors.TypeInternal, "failed to get mcp service names")
 		}
 
+		prefix := config.Metadata.Name + "-mcp-"
+
 		var httpAddr []string
 		for _, serviceName := range serviceNames {
-			if strings.Contains(serviceName, "-mcp") {
+			if strings.HasPrefix(serviceName, prefix) {
 				httpAddr = append(httpAddr, domain.MustNewAddress("http", serviceName, 8000).String())
 			}
 		}
