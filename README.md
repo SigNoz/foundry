@@ -50,6 +50,7 @@ An `Installation` deploys SigNoz and the components under its `spec`: `telemetry
 | - | `docker` | `swarm` | [Get&nbsp;started](docs/examples/docker/swarm/README.md) |
 | - | `kubernetes` | `helm` | [Get&nbsp;started](docs/examples/kubernetes/helm/README.md) |
 | - | `kubernetes` | `kustomize` | [Get&nbsp;started](docs/examples/kubernetes/kustomize/README.md) |
+| - | `nomad` | `jobspec` | [Get&nbsp;started](docs/examples/nomad/jobspec/README.md) |
 | - | `systemd` | `binary` | [Get&nbsp;started](docs/examples/systemd/binary/README.md) |
 | `ecs` | `ec2` | `terraform` | [Get&nbsp;started](docs/examples/ecs/ec2/terraform/README.md) |
 | `coolify` | - | `stack` | [Get&nbsp;started](docs/examples/coolify/stack/README.md) |

@@ -1,0 +1,191 @@
+{{- define "str" }}{{ . | replace "${" "$${" | replace "%{" "%%{" | toJson }}{{ end -}}
+{{- define "env" }}
+      env = {
+      {{- range $key, $value := . }}
+        {{ template "str" $key }} = {{ template "str" $value }}
+      {{- end }}
+      }
+{{- end -}}
+{{- define "config" }}
+      template {
+        destination = {{ .path | quote }}
+        data        = "{{ "{{" }} \"{{ .data | b64enc }}\" | base64Decode {{ "}}" }}"
+      }
+{{- end -}}
+job {{ template "str" .Metadata.Name }} {
+  type = "service"
+  datacenters = ["*"]
+  group "signoz" {
+    count = 1
+    shutdown_delay = "5s"
+    network {
+      mode = "bridge"
+      port "ui" { static = 8080 }
+      port "grpc" { static = 4317 }
+      port "http" { static = 4318 }
+      {{- if derefBool .Spec.MCP.Spec.Enabled }}
+      port "mcp" { static = 8000 }
+      {{- end }}
+    }
+
+    service {
+      name = {{ template "str" .Metadata.Name }}
+      provider = "nomad"
+      port = "ui"
+      check {
+        name = "api"
+        type = "http"
+        path = "/api/v1/health"
+        interval = "30s"
+        timeout = "5s"
+      }
+    }
+    {{- range $volume := list "keeper" "clickhouse" "metastore" }}
+    volume "{{ $volume }}" {
+      type = "host"
+      source = {{ template "str" (printf "%s-%s" $.Metadata.Name $volume) }}
+    }
+    {{- end }}
+
+    task "keeper" {
+      driver = "docker"
+      {{- $zookeeper := eq .Spec.TelemetryKeeper.Kind.String "zookeeper" }}
+      config {
+        image = {{ template "str" .Spec.TelemetryKeeper.Spec.Image }}
+        {{- if not $zookeeper }}
+        entrypoint = ["/usr/bin/clickhouse-keeper"]
+        args = ["--config-file=/local/keeper.yaml"]
+        {{- end }}
+      }
+      {{- if not $zookeeper }}
+      {{- template "config" (dict "path" "local/keeper.yaml" "data" (index .Spec.TelemetryKeeper.Spec.Config.Data "keeper-0.yaml")) }}
+      {{- end }}
+      {{- $env := dict }}
+      {{- if $zookeeper }}{{ $_ := set $env "ZOO_ADMIN_SERVER_PORT_NUMBER" "8081" }}{{ end }}
+      {{- range $k, $v := .Spec.TelemetryKeeper.Spec.Env }}{{ $_ := set $env $k $v }}{{ end }}
+      {{- template "env" $env }}
+      volume_mount {
+        volume = "keeper"
+        destination = "{{ if $zookeeper }}/bitnami/zookeeper{{ else }}/var/lib/clickhouse-keeper{{ end }}"
+      }
+      resources {
+        cpu = 250
+        memory = 512
+      }
+    }
+
+    task "histogram-quantile" {
+      driver = "docker"
+      lifecycle { hook = "prestart" }
+      volume_mount {
+        volume = "clickhouse"
+        destination = "/var/lib/clickhouse"
+      }
+      config {
+        image = {{ template "str" .Spec.TelemetryStore.Spec.Image }}
+        command = "/bin/sh"
+        args = ["-ec", <<-SCRIPT
+          case "$(uname -m)" in
+            x86_64) arch=amd64 ;;
+            aarch64) arch=arm64 ;;
+            *) exit 1 ;;
+          esac
+          mkdir -p /var/lib/clickhouse/user_scripts
+          cd /var/lib/clickhouse/user_scripts
+          wget -O /tmp/histogram.tar.gz "https://github.com/SigNoz/signoz/releases/download/histogram-quantile%2Fv0.0.1/histogram-quantile_linux_$arch.tar.gz"
+          tar -xzf /tmp/histogram.tar.gz
+          mv histogram-quantile histogramQuantile
+        SCRIPT
+        ]
+      }
+    }
+
+    task "clickhouse" {
+      driver = "docker"
+      config {
+        image = {{ template "str" .Spec.TelemetryStore.Spec.Image }}
+      }
+      {{- template "config" (dict "path" "local/config.yaml" "data" (index .Spec.TelemetryStore.Spec.Config.Data "config-0-0.yaml")) }}
+      {{- template "config" (dict "path" "local/functions.yaml" "data" (index .Spec.TelemetryStore.Spec.Config.Data "functions.yaml")) }}
+      {{- $storeEnv := dict "CLICKHOUSE_SKIP_USER_SETUP" "1" "CLICKHOUSE_CONFIG" "/local/config.yaml" }}
+      {{- range $k, $v := .Spec.TelemetryStore.Spec.Env }}{{ $_ := set $storeEnv $k $v }}{{ end }}
+      {{- template "env" $storeEnv }}
+      volume_mount {
+        volume = "clickhouse"
+        destination = "/var/lib/clickhouse"
+      }
+      resources {
+        cpu = 1500
+        memory = 4096
+      }
+    }
+
+    {{- if ne .Spec.MetaStore.Kind.String "sqlite" }}
+    task "postgres" {
+      driver = "docker"
+      config { image = {{ template "str" .Spec.MetaStore.Spec.Image }} }
+      {{- template "env" .Spec.MetaStore.Spec.Env }}
+      volume_mount {
+        volume = "metastore"
+        destination = "/var/lib/postgresql/data"
+      }
+      resources {
+        cpu = 250
+        memory = 512
+      }
+    }
+    {{- end }}
+
+    task "signoz" {
+      driver = "docker"
+      config { image = {{ template "str" .Spec.Signoz.Spec.Image }} }
+      {{- template "env" .Spec.Signoz.Spec.Env }}
+      {{- if eq .Spec.MetaStore.Kind.String "sqlite" }}
+      volume_mount {
+        volume = "metastore"
+        destination = {{ template "str" (dir (index .Spec.Signoz.Spec.Env "SIGNOZ_SQLSTORE_SQLITE_PATH")) }}
+      }
+      {{- end }}
+      resources {
+        cpu = 500
+        memory = 1024
+      }
+    }
+
+    task "ingester" {
+      driver = "docker"
+      config {
+        image = {{ template "str" .Spec.Ingester.Spec.Image }}
+        entrypoint = ["/bin/sh"]
+        args = ["-ec", <<-SCRIPT
+          /signoz-otel-collector migrate ready
+          /signoz-otel-collector migrate bootstrap
+          /signoz-otel-collector migrate sync up
+          /signoz-otel-collector migrate async up
+          exec /signoz-otel-collector --config=/local/ingester.yaml --manager-config=/local/opamp.yaml --copy-path=/var/tmp/collector-config.yaml
+        SCRIPT
+        ]
+      }
+      {{- $ingesterEnv := dict "SIGNOZ_OTEL_COLLECTOR_CLICKHOUSE_DSN" (first .Spec.TelemetryStore.Status.Addresses.TCP) }}
+      {{- range $k, $v := .Spec.Ingester.Spec.Env }}{{ $_ := set $ingesterEnv $k $v }}{{ end }}
+      {{- template "env" $ingesterEnv }}
+      {{- template "config" (dict "path" "local/ingester.yaml" "data" (index .Spec.Ingester.Spec.Config.Data "ingester.yaml")) }}
+      {{- template "config" (dict "path" "local/opamp.yaml" "data" (index .Spec.Ingester.Spec.Config.Data "opamp.yaml")) }}
+      resources {
+        cpu = 500
+        memory = 1024
+      }
+    }
+    {{- if derefBool .Spec.MCP.Spec.Enabled }}
+    task "mcp" {
+      driver = "docker"
+      config { image = {{ template "str" .Spec.MCP.Spec.Image }} }
+      {{- template "env" .Spec.MCP.Spec.Env }}
+      resources {
+        cpu = 200
+        memory = 256
+      }
+    }
+    {{- end }}
+  }
+}

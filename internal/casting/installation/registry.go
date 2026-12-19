@@ -11,6 +11,7 @@ import (
 	"github.com/signoz/foundry/internal/casting/ecsterraformcasting"
 	"github.com/signoz/foundry/internal/casting/kuberneteshelmcasting"
 	"github.com/signoz/foundry/internal/casting/kuberneteskustomizecasting"
+	"github.com/signoz/foundry/internal/casting/nomadcasting"
 	"github.com/signoz/foundry/internal/casting/railwaytemplatecasting"
 	"github.com/signoz/foundry/internal/casting/rendercasting"
 	"github.com/signoz/foundry/internal/casting/systemdcasting"
@@ -21,6 +22,7 @@ import (
 	"github.com/signoz/foundry/internal/tooler/dockertooler"
 	"github.com/signoz/foundry/internal/tooler/helmtooler"
 	"github.com/signoz/foundry/internal/tooler/kubectltooler"
+	"github.com/signoz/foundry/internal/tooler/nomadtooler"
 	"github.com/signoz/foundry/internal/tooler/systemdtooler"
 	"github.com/signoz/foundry/internal/tooler/terraformtooler"
 )
@@ -42,6 +44,7 @@ type Registry struct {
 func NewRegistry(logger *slog.Logger) *Registry {
 	return &Registry{
 		castings: map[v1alpha1.TypeDeployment]CastingItem{
+			{Mode: v1alpha1.ModeNomad, Flavor: v1alpha1.FlavorJobspec}: {Casting: nomadcasting.Casting{}, Toolers: []tooler.Tooler{nomadtooler.New()}},
 			{
 				Mode:   v1alpha1.ModeDocker,
 				Flavor: v1alpha1.FlavorCompose,
