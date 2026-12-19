@@ -36,9 +36,11 @@ func (enricher *dockerSwarmMoldingEnricher) EnrichStatus(ctx context.Context, ki
 			return errors.Wrapf(err, errors.TypeInternal, "failed to get telemetrystore service names")
 		}
 
+		prefix := config.Metadata.Name + "-telemetrystore-clickhouse-"
+
 		var telemetrystoreAddresses []string
 		for _, name := range containerNames {
-			if strings.Contains(name, "telemetrystore-clickhouse") && !strings.Contains(name, "user-scripts") {
+			if strings.HasPrefix(name, prefix) && !strings.HasSuffix(name, "-user-scripts") {
 				telemetrystoreAddresses = append(telemetrystoreAddresses, domain.MustNewAddress("tcp", name, 9000).String())
 			}
 		}
@@ -51,10 +53,12 @@ func (enricher *dockerSwarmMoldingEnricher) EnrichStatus(ctx context.Context, ki
 			return errors.Wrapf(err, errors.TypeInternal, "failed to get signoz service names")
 		}
 
+		prefix := config.Metadata.Name + "-signoz-"
+
 		var apiServerAddr []string
 		var opampAddr []string
 		for _, name := range containerNames {
-			if strings.Contains(name, "-signoz") {
+			if strings.HasPrefix(name, prefix) {
 				apiServerAddr = append(apiServerAddr, domain.MustNewAddress("tcp", name, 8080).String())
 				opampAddr = append(opampAddr, domain.MustNewAddress("ws", name, 4320).String())
 			}
@@ -73,9 +77,11 @@ func (enricher *dockerSwarmMoldingEnricher) EnrichStatus(ctx context.Context, ki
 			clientPort, raftPort = 2181, 2888
 		}
 
+		prefix := config.Metadata.Name + "-telemetrykeeper-"
+
 		var clientAddresses []string
 		for _, name := range containerNames {
-			if strings.Contains(name, "telemetrykeeper") {
+			if strings.HasPrefix(name, prefix) {
 				clientAddresses = append(clientAddresses, domain.MustNewAddress("tcp", name, clientPort).String())
 			}
 		}
@@ -83,7 +89,7 @@ func (enricher *dockerSwarmMoldingEnricher) EnrichStatus(ctx context.Context, ki
 
 		var raftAddresses []string
 		for _, name := range containerNames {
-			if strings.Contains(name, "telemetrykeeper") {
+			if strings.HasPrefix(name, prefix) {
 				raftAddresses = append(raftAddresses, domain.MustNewAddress("tcp", name, raftPort).String())
 			}
 		}
@@ -95,9 +101,11 @@ func (enricher *dockerSwarmMoldingEnricher) EnrichStatus(ctx context.Context, ki
 			return errors.Wrapf(err, errors.TypeInternal, "failed to get metastore service names")
 		}
 
+		prefix := config.Metadata.Name + "-metastore-"
+
 		var metastoreAddresses []string
 		for _, name := range containerNames {
-			if strings.Contains(name, "metastore") {
+			if strings.HasPrefix(name, prefix) {
 				metastoreAddresses = append(metastoreAddresses, domain.MustNewAddress("tcp", name, 5432).String())
 			}
 		}

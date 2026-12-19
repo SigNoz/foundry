@@ -39,9 +39,11 @@ func (enricher *dockerComposeMoldingEnricher) EnrichStatus(ctx context.Context, 
 			return errors.Wrapf(err, errors.TypeInternal, "failed to get telemetrystore container names")
 		}
 
+		prefix := config.Metadata.Name + "-telemetrystore-clickhouse-"
+
 		var telemetrystoreContainerNames []string
 		for _, containerName := range containerNames {
-			if strings.Contains(containerName, "telemetrystore-clickhouse") && !strings.Contains(containerName, "user-scripts") {
+			if strings.HasPrefix(containerName, prefix) && !strings.HasSuffix(containerName, "-user-scripts") {
 				telemetrystoreContainerNames = append(telemetrystoreContainerNames, domain.MustNewAddress("tcp", containerName, 9000).String())
 			}
 		}
@@ -55,10 +57,12 @@ func (enricher *dockerComposeMoldingEnricher) EnrichStatus(ctx context.Context, 
 			return errors.Wrapf(err, errors.TypeInternal, "failed to get signoz container names")
 		}
 
+		prefix := config.Metadata.Name + "-signoz-"
+
 		var apiServerAddr []string
 		var opampAddr []string
 		for _, containerName := range containerNames {
-			if strings.Contains(containerName, "-signoz") {
+			if strings.HasPrefix(containerName, prefix) {
 				apiServerAddr = append(apiServerAddr, domain.MustNewAddress("tcp", containerName, 8080).String())
 				opampAddr = append(opampAddr, domain.MustNewAddress("ws", containerName, 4320).String())
 			}
@@ -78,9 +82,11 @@ func (enricher *dockerComposeMoldingEnricher) EnrichStatus(ctx context.Context, 
 			clientPort, raftPort = 2181, 2888
 		}
 
+		prefix := config.Metadata.Name + "-telemetrykeeper-"
+
 		var telemetrykeeperContainerNames []string
 		for _, containerName := range containerNames {
-			if strings.Contains(containerName, "telemetrykeeper") {
+			if strings.HasPrefix(containerName, prefix) {
 				telemetrykeeperContainerNames = append(telemetrykeeperContainerNames, domain.MustNewAddress("tcp", containerName, clientPort).String())
 			}
 		}
@@ -89,7 +95,7 @@ func (enricher *dockerComposeMoldingEnricher) EnrichStatus(ctx context.Context, 
 
 		var telemetryRaftaddress []string
 		for _, containerName := range containerNames {
-			if strings.Contains(containerName, "telemetrykeeper") {
+			if strings.HasPrefix(containerName, prefix) {
 				telemetryRaftaddress = append(telemetryRaftaddress, domain.MustNewAddress("tcp", containerName, raftPort).String())
 			}
 		}
@@ -107,9 +113,11 @@ func (enricher *dockerComposeMoldingEnricher) EnrichStatus(ctx context.Context, 
 			return errors.Wrapf(err, errors.TypeInternal, "failed to get metastore container names")
 		}
 
+		prefix := config.Metadata.Name + "-metastore-"
+
 		var metastoreContainerNames []string
 		for _, containerName := range containerNames {
-			if strings.Contains(containerName, "metastore") {
+			if strings.HasPrefix(containerName, prefix) {
 				metastoreContainerNames = append(metastoreContainerNames, domain.MustNewAddress("tcp", containerName, 5432).String())
 			}
 		}
