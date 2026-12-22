@@ -1,0 +1,29 @@
+# Changelog entry. Write for the people who use foundryctl: what they saw, what changed, what to do.
+
+# One of: breaking, deprecation, feature, improvement, fix
+change_type:
+
+# The component, same as the scope of the PR title: casting, collectionagent, installation.
+component:
+
+# One sentence a user understands. If it starts with a backtick, quote it ("...").
+note:
+
+# (Optional) More lines under the note. Required for a deprecation: name the replacement.
+subtext:
+
+# (Optional) Leave it empty. The release PR fills in the PR that added this file.
+# Set it only to name another PR, such as a fork PR, quoted: ["#123"]. Without quotes, # starts a YAML comment.
+prs: []
+
+# (Optional) Earlier PRs this change builds on, same format.
+related: []
+
+# (Optional) A page under https://signoz.io/docs/.
+docs:
+
+# (Required for breaking) The steps a user takes to upgrade, such as the field to rename in the casting.
+breaking_steps:
+
+# (Optional) true for a security fix.
+security: false
