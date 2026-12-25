@@ -1,6 +1,7 @@
 package patch
 
 import (
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -22,6 +23,10 @@ func TestMatchTarget(t *testing.T) {
 		{"prefix glob", "clickhouse-*.yaml", "clickhouse-shard-0.yaml", true},
 		{"path glob", "deployment/*.yaml", "deployment/compose.yaml", true},
 		{"no match", "other.yaml", "test.yaml", false},
+		{"slash target matches native path", "deployment/compose.yaml", filepath.Join("deployment", "compose.yaml"), true},
+		{"slash glob matches native path", "deployment/*.yaml", filepath.Join("deployment", "compose.yaml"), true},
+		{"native target matches native path", filepath.Join("deployment", "compose.yaml"), filepath.Join("deployment", "compose.yaml"), true},
+		{"glob does not cross directories", "deployment/*.yaml", filepath.Join("deployment", "ingester", "ingester.yaml"), false},
 	}
 
 	for _, tt := range tests {
