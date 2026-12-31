@@ -40,6 +40,9 @@ FOUNDRY_VERSION="${FOUNDRY_VERSION:-}"
 FOUNDRY_INSTALL_DIR="${FOUNDRY_INSTALL_DIR:-}"
 FOUNDRY_ASSUME_YES="${FOUNDRY_ASSUME_YES:-false}"
 
+TMP_ROOT=""
+STAGE_DIR=""
+
 # Reported by fail_trap; run_cloudintegration replaces it.
 FAILURE="Failed to install ${BINARY}."
 
@@ -129,7 +132,7 @@ verify_prereqs() {
     die "Missing prerequisite: curl or wget"
   fi
   local cmd
-  for cmd in tar mktemp install; do
+  for cmd in tar mktemp install mv; do
     if ! command -v "${cmd}" >/dev/null 2>&1; then
       die "Missing prerequisite: ${cmd}"
     fi
@@ -215,6 +218,9 @@ resolve_install_dir() {
     die "Set FOUNDRY_INSTALL_DIR to a writable path or run with appropriate permissions."
   fi
   DEST="${INSTALL_DIR}/${BINARY}${PLATFORM_BIN_SUFFIX}"
+  if [[ -d "${DEST}" ]]; then
+    die "Expected a file, found a directory: ${DEST}"
+  fi
 }
 
 # Same version: skip and exit 0. Different version: prompt if interactive,
@@ -291,18 +297,21 @@ install_binary() {
     die "Expected binary not found in tarball: ${src#"${extract_dir}"/}"
   fi
 
-  install -m 0755 "${src}" "${DEST}"
-  info "Installed ${BINARY}${PLATFORM_BIN_SUFFIX} ${TAG} to ${DEST}"
-}
+  # Stage on the destination filesystem so a failed smoke test leaves the
+  # current installation untouched and the final rename stays local.
+  STAGE_DIR="$(mktemp -d "${INSTALL_DIR}/.foundry-XXXXXX")"
+  local staged="${STAGE_DIR}/${BINARY}${PLATFORM_BIN_SUFFIX}"
+  install -m 0755 "${src}" "${staged}"
 
-# Smoke test: catches arch/platform mismatches that slipped past checksum.
-verify_install() {
   local output
-  if ! output="$("${DEST}" version 2>&1)"; then
-    err "Installed binary failed to run: ${DEST}"
+  if ! output="$("${staged}" version 2>&1)"; then
+    err "Downloaded binary failed to run: ${staged}"
     err "This may indicate a wrong-arch download or a permissions issue."
     die "${output}"
   fi
+
+  mv -f "${staged}" "${DEST}"
+  info "Installed ${BINARY}${PLATFORM_BIN_SUFFIX} ${TAG} to ${DEST}"
   echo
   echo "${output}"
 }
@@ -330,7 +339,10 @@ print_path_hint() {
 }
 
 cleanup() {
-  if [[ -n "${TMP_ROOT:-}" ]] && [[ -d "${TMP_ROOT}" ]]; then
+  if [[ -n "${STAGE_DIR}" ]]; then
+    rm -rf "${STAGE_DIR}"
+  fi
+  if [[ -n "${TMP_ROOT}" ]] && [[ -d "${TMP_ROOT}" ]]; then
     rm -rf "${TMP_ROOT}"
   fi
 }
@@ -382,7 +394,6 @@ run() {
   download_release
   verify_checksum
   install_binary
-  verify_install
   print_path_hint
   cleanup
 }
