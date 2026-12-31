@@ -90,6 +90,16 @@ foundryctl gauge -f casting.yaml
 foundryctl forge -f casting.yaml
 ```
 
+## Verify the installation
+
+After the services start, run this check on the SigNoz host.
+
+```bash
+curl -fsS --max-time 10 'http://localhost:8080/api/v1/health?live'
+```
+
+Expect `{"status":"ok"}`. The `live` parameter tells the SigNoz API to query ClickHouse before reporting success. If the check fails, inspect the [service status and logs](#operating) for `signoz-signoz.service` and `signoz-telemetrystore-clickhouse-0-0.service`.
+
 ## Generated output
 
 ```text
